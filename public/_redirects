@@ -1,0 +1,4 @@
+/Es /es 301
+/ES /es 301
+/Es/* /es/:splat 301
+/ES/* /es/:splat 301

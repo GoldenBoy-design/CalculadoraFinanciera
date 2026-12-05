@@ -1,0 +1,28 @@
+name: Update ticker data
+
+on:
+  schedule:
+    - cron: "0 6 * * 6" # Sábados 06:00 UTC
+  workflow_dispatch:    # Permite ejecutarlo manualmente
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and validate monthly ticker JSONs
+        run: node scripts/fetch-tickers.mjs
+        env:
+          MARKET_API_KEY: ${{ secrets.MARKET_API_KEY }}
+          MARKET_PROVIDER: ${{ vars.MARKET_PROVIDER || 'yahoo' }}
+      - name: Commit updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git diff --staged --quiet || (git commit -m "chore: update ticker data" && git push)

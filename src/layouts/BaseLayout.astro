@@ -1,0 +1,254 @@
+---
+import '../styles/global.css';
+import {
+  getLocaleFromPath,
+  LAYOUT_COPY,
+  localizePath,
+  stripLocalePrefix,
+  type Locale,
+} from '../lib/i18n';
+
+interface Props {
+  title: string;
+  description?: string;
+  lang?: Locale;
+}
+
+const pathname = Astro.url.pathname;
+const lang: Locale = Astro.props.lang ?? getLocaleFromPath(pathname);
+const copy = LAYOUT_COPY[lang];
+const basePath = stripLocalePrefix(pathname);
+
+const { title, description = copy.defaultDesc } = Astro.props;
+
+const enHref = localizePath(basePath, 'en');
+const esHref = localizePath(basePath, 'es');
+
+function isActive(targetBasePath: string): boolean {
+  if (targetBasePath === '/') return basePath === '/';
+  return basePath.startsWith(targetBasePath);
+}
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" hreflang="en" href={enHref} />
+    <link rel="alternate" hreflang="es" href={esHref} />
+    <link rel="alternate" hreflang="x-default" href={enHref} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <title>{title} · FinLab</title>
+    <script is:inline>
+      (() => {
+        try {
+          const saved = localStorage.getItem('finlab-theme');
+          if (saved === 'light') {
+            document.documentElement.classList.add('light');
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col relative">
+    <div class="finlab-backdrop" aria-hidden="true"></div>
+
+    <header
+      class="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] backdrop-blur-xl"
+    >
+      <div
+        class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8"
+      >
+        <a href={localizePath('/', lang)} class="flex items-center gap-3 group shrink-0">
+          <div
+            class="relative flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/30 bg-gradient-to-br from-emerald-500/20 via-indigo-500/15 to-transparent shadow-sm transition group-hover:scale-105 group-hover:border-emerald-400/60"
+          >
+            <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none">
+              <path
+                d="M4 17L9.5 11.5L13.5 14.5L20 7"
+                stroke="url(#finlab-logo-grad)"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              ></path>
+              <circle cx="20" cy="7" r="2.2" fill="#34d399"></circle>
+              <defs>
+                <linearGradient
+                  id="finlab-logo-grad"
+                  x1="4"
+                  y1="17"
+                  x2="20"
+                  y2="7"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stop-color="#34d399"></stop>
+                  <stop offset="1" stop-color="#818cf8"></stop>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <span class="flex items-center gap-1.5 text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+              FinLab
+              <span
+                class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono-num text-[9px] font-semibold uppercase tracking-wider text-emerald-400 [.light_&]:text-emerald-700"
+              >
+                Pro
+              </span>
+            </span>
+            <span class="block text-[10px] font-medium tracking-wide text-[var(--text-muted)]">
+              {copy.brandSubtitle}
+            </span>
+          </div>
+        </a>
+
+        <nav
+          aria-label="Primary navigation"
+          class="flex items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-pill)] p-1"
+        >
+          {
+            copy.nav.map((link) => (
+              <a
+                href={localizePath(link.path, lang)}
+                class:list={[
+                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-[13px] font-semibold transition-all',
+                  isActive(link.path)
+                    ? 'bg-[var(--bg-pill-active)] text-[var(--text-primary)] shadow-xs ring-1 ring-emerald-500/30'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/5',
+                ]}
+              >
+                {link.label}
+              </a>
+            ))
+          }
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Selector EN / ES que conserva los parámetros URL de la simulación -->
+          <div
+            class="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-pill)] p-0.5 font-mono-num text-[11px] font-bold"
+            aria-label={copy.langSwitchAria}
+          >
+            <a
+              href={enHref}
+              data-lang-switch="en"
+              class:list={[
+                'rounded-lg px-2 py-1 transition',
+                lang === 'en'
+                  ? 'bg-[var(--bg-pill-active)] text-[var(--text-primary)] ring-1 ring-emerald-500/30'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',
+              ]}
+            >
+              EN
+            </a>
+            <a
+              href={esHref}
+              data-lang-switch="es"
+              class:list={[
+                'rounded-lg px-2 py-1 transition',
+                lang === 'es'
+                  ? 'bg-[var(--bg-pill-active)] text-[var(--text-primary)] ring-1 ring-emerald-500/30'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]',
+              ]}
+            >
+              ES
+            </a>
+          </div>
+
+          <button
+            id="finlab-theme-toggle"
+            type="button"
+            aria-label={copy.themeAria}
+            title={copy.themeTitle}
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:border-emerald-500/40 hover:text-[var(--text-primary)] transition cursor-pointer"
+          >
+            <svg
+              id="icon-sun"
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg
+              id="icon-moon"
+              class="h-4 w-4 hidden"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <slot />
+    </main>
+
+    <footer class="mt-16 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      <div
+        class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
+      >
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></span>
+          <p>
+            <strong class="text-[var(--text-secondary)]">FinLab</strong> — {copy.footerLeft}
+          </p>
+        </div>
+        <p>{copy.footerRight}</p>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (() => {
+        const btn = document.getElementById('finlab-theme-toggle');
+        const sun = document.getElementById('icon-sun');
+        const moon = document.getElementById('icon-moon');
+        const syncIcons = () => {
+          const isLight = document.documentElement.classList.contains('light');
+          sun?.classList.toggle('hidden', isLight);
+          moon?.classList.toggle('hidden', !isLight);
+        };
+        syncIcons();
+        btn?.addEventListener('click', () => {
+          const isLight = document.documentElement.classList.toggle('light');
+          try {
+            localStorage.setItem('finlab-theme', isLight ? 'light' : 'dark');
+          } catch {}
+          syncIcons();
+          window.dispatchEvent(new Event('finlab-theme-change'));
+        });
+
+        // Preservar query string (?a=VOO:60,SCHD:40...) al alternar entre EN y ES
+        document.querySelectorAll('a[data-lang-switch]').forEach((el) => {
+          el.addEventListener('click', (ev) => {
+            const href = el.getAttribute('href');
+            if (href && window.location.search) {
+              ev.preventDefault();
+              window.location.href = href + window.location.search;
+            }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

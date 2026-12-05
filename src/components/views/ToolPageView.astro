@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOL_PAGES_COPY, type Locale } from '../../lib/i18n';
+import { BacktestTool } from '../calculators/BacktestTool';
+import { DripCalculator } from '../calculators/DripCalculator';
+import { MonteCarloTool } from '../calculators/MonteCarloTool';
+import { FeeDragCalculator } from '../calculators/FeeDragCalculator';
+import { CoastFireCalculator } from '../calculators/CoastFireCalculator';
+
+export type ToolKey = 'backtest' | 'drip' | 'montecarlo' | 'fee-drag' | 'coast-fire';
+
+interface Props {
+  lang: Locale;
+  tool: ToolKey;
+}
+
+const { lang, tool } = Astro.props;
+const copy = TOOL_PAGES_COPY[lang][tool];
+
+const BADGE_CLASSES: Record<ToolKey, string> = {
+  backtest: 'bg-indigo-500/15 text-indigo-300 [.light_&]:text-indigo-700',
+  drip: 'bg-emerald-500/15 text-emerald-400 [.light_&]:text-emerald-700',
+  montecarlo: 'bg-violet-500/15 text-violet-300 [.light_&]:text-violet-700',
+  'fee-drag': 'bg-rose-500/15 text-rose-400 [.light_&]:text-rose-700',
+  'coast-fire': 'bg-amber-500/15 text-amber-300 [.light_&]:text-amber-700',
+};
+---
+
+<BaseLayout title={copy.pageTitle} description={copy.pageDesc} lang={lang}>
+  <div class="mb-7 space-y-1.5">
+    <span
+      class={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-semibold ${BADGE_CLASSES[tool]}`}
+    >
+      {copy.badge}
+    </span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+      {copy.heading}
+    </h1>
+    <p class="max-w-2xl text-sm text-[var(--text-secondary)]">
+      {copy.subtitle}
+    </p>
+  </div>
+
+  {tool === 'backtest' && <BacktestTool client:load lang={lang} />}
+  {tool === 'drip' && <DripCalculator client:load lang={lang} />}
+  {tool === 'montecarlo' && <MonteCarloTool client:load lang={lang} />}
+  {tool === 'fee-drag' && <FeeDragCalculator client:load lang={lang} />}
+  {tool === 'coast-fire' && <CoastFireCalculator client:load lang={lang} />}
+</BaseLayout>
