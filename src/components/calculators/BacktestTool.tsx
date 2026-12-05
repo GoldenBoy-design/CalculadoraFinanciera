@@ -3,12 +3,15 @@ import { toast } from 'sonner';
 import {
   Activity,
   AlertCircle,
+  ArrowUpRight,
   BarChart3,
+  Grid3X3,
   Loader2,
   Plus,
   Scale,
   Search,
   ShieldAlert,
+  Sparkles,
   Trash2,
   TrendingUp,
 } from 'lucide-react';
@@ -18,6 +21,10 @@ import {
   type RebalanceFrequency,
   type TickerSeries,
 } from '../../lib/math/backtest';
+import {
+  calculateCorrelationMatrix,
+  calculateCrisisStressTests,
+} from '../../lib/math/analysis';
 import {
   fetchManyTickers,
   fetchTickerIndex,
@@ -41,7 +48,7 @@ import {
 } from '../../lib/urlState';
 import { useTheme } from '../../lib/useTheme';
 import { buildTooltipStyle, getChartPalette, verticalGradient } from '../../lib/chartTheme';
-import { translateCategory, type Locale } from '../../lib/i18n';
+import { localizePath, translateCategory, type Locale } from '../../lib/i18n';
 import { SliderInput } from '../ui/SliderInput';
 import { EChartBox, type ChartOption, type EChartBoxHandle } from '../ui/EChartBox';
 import { StatCard } from '../ui/StatCard';
@@ -169,6 +176,18 @@ const COPY = {
     monthsUnit: 'mo',
     yearsUnit: 'y',
     localCache: 'Instant local cache',
+    sendToMc: 'Stress-test in Monte Carlo',
+    crisisTitle: 'Historical Crisis Stress Tests',
+    crisisSub: 'Real TWR return during major market crashes and bull regimes covered by your date range.',
+    colRegime: 'Market Regime',
+    colPeriod: 'Period',
+    colPortRet: 'Portfolio',
+    colBenchRet: (sym: string) => `Benchmark (${sym})`,
+    colAlpha: 'Spread',
+    colRegimeDd: 'Intra-Crisis DD',
+    corrTitle: 'Asset Correlation Matrix (Monthly Returns)',
+    corrSub: (m: number) =>
+      `Pairwise Pearson correlation over ${m} common months. Lower values (< 0.40) mean stronger diversification.`,
     kpiFinal: 'Final Value',
     kpiInvested: 'Contributed',
     kpiCagr: 'CAGR (TWR)',
@@ -257,6 +276,18 @@ const COPY = {
     monthsUnit: 'meses',
     yearsUnit: 'a',
     localCache: 'Caché local instantánea',
+    sendToMc: 'Proyectar en Monte Carlo',
+    crisisTitle: 'Pruebas de Estrés en Crisis Históricas',
+    crisisSub: 'Retorno TWR real durante grandes caídas y ciclos alcistas cubiertos por tu rango de fechas.',
+    colRegime: 'Episodio de Mercado',
+    colPeriod: 'Periodo',
+    colPortRet: 'Portafolio',
+    colBenchRet: (sym: string) => `Benchmark (${sym})`,
+    colAlpha: 'Diferencia',
+    colRegimeDd: 'DD en Crisis',
+    corrTitle: 'Matriz de Correlación entre Activos (Mensual)',
+    corrSub: (m: number) =>
+      `Correlación de Pearson en ${m} meses comunes. Valores bajos (< 0.40) indican mejor diversificación real.`,
     kpiFinal: 'Valor Final',
     kpiInvested: 'Aportado',
     kpiCagr: 'CAGR (TWR)',
@@ -813,6 +844,52 @@ export function BacktestTool({ lang = 'en' }: BacktestToolProps) {
   const portMetrics = result?.portfolio.metrics;
   const benchMetrics = result?.benchmark?.metrics;
 
+  const crisisResults = useMemo(() => {
+    if (!result) return [];
+    return calculateCrisisStressTests(result.portfolio.series, result.benchmark?.series);
+  }, [result]);
+
+  const correlationMatrix = useMemo(() => {
+    if (!result) return null;
+    const syms = result.portfolio.normalizedWeights.map((w) => w.symbol);
+    if (result.benchmarkSymbol && !syms.includes(result.benchmarkSymbol)) {
+      syms.push(result.benchmarkSymbol);
+    }
+    return calculateCorrelationMatrix(
+      syms,
+      tickerMap,
+      result.portfolio.startDate,
+      result.portfolio.endDate,
+    );
+  }, [result, tickerMap]);
+
+  const monteCarloBridgeUrl = useMemo(() => {
+    if (!portMetrics) return null;
+    const base = localizePath('/tools/montecarlo', lang);
+    const retPct = Math.max(1, Math.min(18, Number((portMetrics.cagr * 100).toFixed(2))));
+    const volPct = Math.max(
+      2,
+      Math.min(35, Number((portMetrics.annualizedVolatility * 100).toFixed(2))),
+    );
+    const params = new URLSearchParams({
+      init: String(initialAmount),
+      dca: String(monthlyContribution),
+      ret: String(retPct),
+      vol: String(volPct),
+      yrs: '25',
+      sims: '5000',
+    });
+    return `${base}?${params.toString()}`;
+  }, [portMetrics, initialAmount, monthlyContribution, lang]);
+
+  function getCorrCellStyle(val: number, isDiag: boolean): string {
+    if (isDiag) return 'bg-[var(--bg-elevated)] text-[var(--text-muted)]';
+    if (val <= 0.15) return 'bg-emerald-500/22 text-emerald-300 [.light_&]:text-emerald-800';
+    if (val <= 0.45) return 'bg-teal-500/15 text-teal-300 [.light_&]:text-teal-800';
+    if (val <= 0.75) return 'bg-amber-500/14 text-amber-300 [.light_&]:text-amber-800';
+    return 'bg-rose-500/18 text-rose-300 [.light_&]:text-rose-800';
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -1206,10 +1283,22 @@ export function BacktestTool({ lang = 'en' }: BacktestToolProps) {
                     {t.yearsUnit})
                   </span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] font-semibold text-emerald-400 [.light_&]:text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  {t.localCache}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-mono-num text-[11px] font-semibold text-emerald-400 [.light_&]:text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    {t.localCache}
+                  </span>
+                  {monteCarloBridgeUrl && (
+                    <a
+                      href={monteCarloBridgeUrl}
+                      className="inline-flex items-center gap-1 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-[11px] font-bold text-violet-300 [.light_&]:text-violet-800 hover:bg-violet-500/25 transition"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {t.sendToMc}
+                      <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -1464,6 +1553,136 @@ export function BacktestTool({ lang = 'en' }: BacktestToolProps) {
                   </table>
                 </div>
               </div>
+
+              {/* Pruebas de estrés en crisis históricas reales */}
+              {crisisResults.length > 0 && (
+                <div className="finlab-panel rounded-3xl overflow-hidden">
+                  <div className="border-b border-[var(--border-subtle)] px-5 py-4">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                      {t.crisisTitle}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">{t.crisisSub}</p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs sm:text-sm">
+                      <thead className="bg-[var(--bg-elevated)] font-mono-num text-[11px] uppercase text-[var(--text-muted)]">
+                        <tr>
+                          <th className="px-5 py-3 font-semibold">{t.colRegime}</th>
+                          <th className="px-4 py-3 font-semibold">{t.colPeriod}</th>
+                          <th className="px-4 py-3 text-right font-semibold">{t.colPortRet}</th>
+                          {result.benchmarkSymbol && (
+                            <>
+                              <th className="px-4 py-3 text-right font-semibold">
+                                {t.colBenchRet(result.benchmarkSymbol)}
+                              </th>
+                              <th className="px-4 py-3 text-right font-semibold">{t.colAlpha}</th>
+                            </>
+                          )}
+                          <th className="px-5 py-3 text-right font-semibold">{t.colRegimeDd}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)] font-mono-num">
+                        {crisisResults.map((c) => (
+                          <tr key={c.id} className="hover:bg-white/[0.03] transition">
+                            <td className="px-5 py-2.5 font-sans font-semibold text-[var(--text-primary)]">
+                              {lang === 'es' ? c.labelEs : c.labelEn}
+                            </td>
+                            <td className="px-4 py-2.5 text-xs text-[var(--text-muted)]">
+                              {c.start} → {c.end}
+                            </td>
+                            <td
+                              className={`px-4 py-2.5 text-right font-bold ${
+                                c.portfolioReturn >= 0
+                                  ? 'text-emerald-400 [.light_&]:text-emerald-700'
+                                  : 'text-rose-400 [.light_&]:text-rose-700'
+                              }`}
+                            >
+                              {formatPercent(c.portfolioReturn, true)}
+                            </td>
+                            {result.benchmarkSymbol && (
+                              <>
+                                <td className="px-4 py-2.5 text-right text-[var(--text-muted)]">
+                                  {c.benchmarkReturn !== null
+                                    ? formatPercent(c.benchmarkReturn, true)
+                                    : '—'}
+                                </td>
+                                <td
+                                  className={`px-4 py-2.5 text-right font-semibold ${
+                                    (c.outperformance ?? 0) >= 0
+                                      ? 'text-emerald-400 [.light_&]:text-emerald-700'
+                                      : 'text-rose-400 [.light_&]:text-rose-700'
+                                  }`}
+                                >
+                                  {c.outperformance !== null
+                                    ? formatPercent(c.outperformance, true)
+                                    : '—'}
+                                </td>
+                              </>
+                            )}
+                            <td className="px-5 py-2.5 text-right text-rose-400 [.light_&]:text-rose-700">
+                              {formatPercent(c.portfolioMaxDd)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Matriz de correlación entre activos */}
+              {correlationMatrix && (
+                <div className="finlab-panel rounded-3xl overflow-hidden">
+                  <div className="border-b border-[var(--border-subtle)] px-5 py-4 flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
+                        <Grid3X3 className="h-4 w-4 text-emerald-400" />
+                        {t.corrTitle}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                        {t.corrSub(correlationMatrix.monthsUsed)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="overflow-x-auto p-4">
+                    <table className="w-full border-separate border-spacing-1 text-center font-mono-num text-xs">
+                      <thead>
+                        <tr>
+                          <th className="p-2 text-left text-[11px] text-[var(--text-muted)]">ETF</th>
+                          {correlationMatrix.symbols.map((sym) => (
+                            <th
+                              key={sym}
+                              className="p-2 font-bold text-[var(--text-primary)]"
+                            >
+                              {sym}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {correlationMatrix.symbols.map((rowSym, i) => (
+                          <tr key={rowSym}>
+                            <td className="p-2 text-left font-bold text-[var(--text-primary)]">
+                              {rowSym}
+                            </td>
+                            {correlationMatrix.matrix[i].map((val, j) => (
+                              <td
+                                key={`${rowSym}-${correlationMatrix.symbols[j]}`}
+                                className={`rounded-lg px-2.5 py-2 font-semibold ${getCorrCellStyle(
+                                  val,
+                                  i === j,
+                                )}`}
+                              >
+                                {val.toFixed(2)}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>

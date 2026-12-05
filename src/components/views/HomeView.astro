@@ -15,6 +15,7 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = HOME_COPY[lang];
+const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
 
 interface RibbonItem {
   symbol: string;
@@ -23,7 +24,7 @@ interface RibbonItem {
 }
 
 const dataDir = path.resolve(process.cwd(), 'public/data');
-let tickerCount = 18;
+let tickerCount = 24;
 let updatedAt = '';
 const ribbonItems: RibbonItem[] = [];
 
@@ -134,20 +135,31 @@ try {
 
 const marqueeDouble = [...ribbonItems, ...ribbonItems];
 const backtestUrl = localizePath('/tools/backtest', lang);
+const lumpSumUrl = localizePath('/tools/lump-sum-vs-dca', lang);
 const dripUrl = localizePath('/calculators/drip', lang);
 const montecarloUrl = localizePath('/tools/montecarlo', lang);
 const feeDragUrl = localizePath('/calculators/fee-drag', lang);
 const coastFireUrl = localizePath('/calculators/coast-fire', lang);
+const etfDirUrl = localizePath('/etf', lang);
+
+const homeJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'FinLab',
+  url: `${siteOrigin}${localizePath('/', lang)}`,
+  description: t.pageDesc,
+  inLanguage: lang,
+};
 ---
 
-<BaseLayout title={t.pageTitle} description={t.pageDesc} lang={lang}>
+<BaseLayout title={t.pageTitle} description={t.pageDesc} lang={lang} jsonLd={homeJsonLd}>
   {
     ribbonItems.length > 0 && (
       <div class="mb-7 overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 finlab-marquee-mask">
         <div class="finlab-marquee-track gap-6 px-4">
           {marqueeDouble.map((item) => (
             <a
-              href={`${backtestUrl}?a=${item.symbol}:100&init=10000&dca=500&reb=12`}
+              href={localizePath(`/etf/${item.symbol.toLowerCase()}`, lang)}
               class="inline-flex items-center gap-2 text-xs hover:opacity-100 opacity-85 transition"
             >
               <span class="font-mono-num font-bold text-[var(--text-primary)]">{item.symbol}</span>
@@ -209,10 +221,10 @@ const coastFireUrl = localizePath('/calculators/coast-fire', lang);
             <span aria-hidden="true">→</span>
           </a>
           <a
-            href={dripUrl}
+            href={lumpSumUrl}
             class="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] hover:border-emerald-500/50 transition"
           >
-            {t.ctaSecondary}
+            Lump Sum vs. DCA
           </a>
         </div>
       </div>
@@ -375,42 +387,66 @@ const coastFireUrl = localizePath('/calculators/coast-fire', lang);
         </div>
 
         <div class="relative z-10 mt-6 flex flex-wrap gap-1.5 pt-4 border-t border-[var(--border-subtle)]">
-          {['VOO', 'SCHD', 'QQQ', 'VTI', 'TLT', 'GLD', 'JEPI'].map((sym) => (
+          {['VOO', 'SCHD', 'QQQ', 'VTI', 'TLT', 'GLD', 'JEPI', 'AVUV'].map((sym) => (
             <span class="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[var(--text-secondary)]">
               {sym}
             </span>
           ))}
           <span class="rounded-md px-2 py-0.5 font-mono-num text-[11px] text-[var(--text-muted)]">
-            +{Math.max(0, tickerCount - 7)} {t.moreLabel}
+            +{Math.max(0, tickerCount - 8)} {t.moreLabel}
           </span>
         </div>
       </a>
 
       <a
-        href={dripUrl}
+        href={lumpSumUrl}
         class="finlab-card-interactive md:col-span-3 group relative overflow-hidden rounded-3xl p-6 sm:p-7 flex flex-col justify-between"
       >
-        <div class="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-emerald-500/12 blur-2xl group-hover:bg-emerald-500/22 transition"></div>
+        <div class="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-teal-500/14 blur-2xl group-hover:bg-teal-500/24 transition"></div>
         <div class="relative z-10">
           <div class="flex items-center justify-between gap-2">
-            <span class="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-emerald-400 [.light_&]:text-emerald-700">
-              {t.cards.drip.badge}
+            <span class="rounded-lg bg-teal-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-teal-300 [.light_&]:text-teal-700">
+              {t.cards.lumpSum.badge}
             </span>
             <span class="font-mono-num text-xs text-[var(--text-muted)] group-hover:text-emerald-400 transition">
               02 →
             </span>
           </div>
-          <h3 class="mt-4 text-xl font-bold tracking-tight text-[var(--text-primary)] group-hover:text-emerald-400 [.light_&]:group-hover:text-emerald-700 transition">
-            {t.cards.drip.title}
+          <h3 class="mt-4 text-xl font-bold tracking-tight text-[var(--text-primary)] group-hover:text-teal-400 [.light_&]:group-hover:text-teal-700 transition">
+            {t.cards.lumpSum.title}
           </h3>
           <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
-            {t.cards.drip.desc}
+            {t.cards.lumpSum.desc}
           </p>
         </div>
 
-        <div class="relative z-10 mt-6 flex flex-wrap gap-2 pt-4 border-t border-[var(--border-subtle)] text-[11px] text-[var(--text-muted)]">
+        <div class="relative z-10 mt-6 pt-4 border-t border-[var(--border-subtle)] font-mono-num text-[11px] text-[var(--text-muted)]">
+          {t.cards.lumpSum.footer}
+        </div>
+      </a>
+
+      <a
+        href={dripUrl}
+        class="finlab-card-interactive md:col-span-2 group relative overflow-hidden rounded-3xl p-6 flex flex-col justify-between"
+      >
+        <div class="pointer-events-none absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-emerald-500/12 blur-2xl"></div>
+        <div class="relative z-10">
+          <div class="flex items-center justify-between">
+            <span class="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-emerald-400 [.light_&]:text-emerald-700">
+              {t.cards.drip.badge}
+            </span>
+            <span class="font-mono-num text-xs text-[var(--text-muted)]">03 →</span>
+          </div>
+          <h3 class="mt-4 text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-emerald-400 [.light_&]:group-hover:text-emerald-700 transition">
+            {t.cards.drip.title}
+          </h3>
+          <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+            {t.cards.drip.desc}
+          </p>
+        </div>
+        <div class="relative z-10 mt-5 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap gap-1.5 text-[10px] text-[var(--text-muted)]">
           {t.cards.drip.tags.map((tag) => (
-            <span class="rounded-md bg-[var(--bg-elevated)] px-2.5 py-1 font-medium">{tag}</span>
+            <span class="rounded-md bg-[var(--bg-elevated)] px-2 py-0.5 font-medium">{tag}</span>
           ))}
         </div>
       </a>
@@ -425,7 +461,7 @@ const coastFireUrl = localizePath('/calculators/coast-fire', lang);
             <span class="rounded-lg bg-violet-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-violet-300 [.light_&]:text-violet-700">
               {t.cards.montecarlo.badge}
             </span>
-            <span class="font-mono-num text-xs text-[var(--text-muted)]">03 →</span>
+            <span class="font-mono-num text-xs text-[var(--text-muted)]">04 →</span>
           </div>
           <h3 class="mt-4 text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-violet-400 [.light_&]:group-hover:text-violet-700 transition">
             {t.cards.montecarlo.title}
@@ -449,7 +485,7 @@ const coastFireUrl = localizePath('/calculators/coast-fire', lang);
             <span class="rounded-lg bg-rose-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-rose-300 [.light_&]:text-rose-700">
               {t.cards.feeDrag.badge}
             </span>
-            <span class="font-mono-num text-xs text-[var(--text-muted)]">04 →</span>
+            <span class="font-mono-num text-xs text-[var(--text-muted)]">05 →</span>
           </div>
           <h3 class="mt-4 text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-rose-400 [.light_&]:group-hover:text-rose-700 transition">
             {t.cards.feeDrag.title}
@@ -465,7 +501,7 @@ const coastFireUrl = localizePath('/calculators/coast-fire', lang);
 
       <a
         href={coastFireUrl}
-        class="finlab-card-interactive md:col-span-2 group relative overflow-hidden rounded-3xl p-6 flex flex-col justify-between"
+        class="finlab-card-interactive md:col-span-3 group relative overflow-hidden rounded-3xl p-6 flex flex-col justify-between"
       >
         <div class="pointer-events-none absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-amber-500/12 blur-2xl"></div>
         <div class="relative z-10">
@@ -473,7 +509,7 @@ const coastFireUrl = localizePath('/calculators/coast-fire', lang);
             <span class="rounded-lg bg-amber-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-amber-300 [.light_&]:text-amber-700">
               {t.cards.coastFire.badge}
             </span>
-            <span class="font-mono-num text-xs text-[var(--text-muted)]">05 →</span>
+            <span class="font-mono-num text-xs text-[var(--text-muted)]">06 →</span>
           </div>
           <h3 class="mt-4 text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-amber-400 [.light_&]:group-hover:text-amber-700 transition">
             {t.cards.coastFire.title}
@@ -484,6 +520,30 @@ const coastFireUrl = localizePath('/calculators/coast-fire', lang);
         </div>
         <div class="relative z-10 mt-5 pt-3 border-t border-[var(--border-subtle)] font-mono-num text-[11px] text-[var(--text-muted)]">
           {t.cards.coastFire.footer}
+        </div>
+      </a>
+
+      <a
+        href={etfDirUrl}
+        class="finlab-card-interactive md:col-span-3 group relative overflow-hidden rounded-3xl p-6 flex flex-col justify-between"
+      >
+        <div class="pointer-events-none absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-sky-500/14 blur-2xl"></div>
+        <div class="relative z-10">
+          <div class="flex items-center justify-between">
+            <span class="rounded-lg bg-sky-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-sky-300 [.light_&]:text-sky-700">
+              {t.cards.etfExplorer.badge}
+            </span>
+            <span class="font-mono-num text-xs text-[var(--text-muted)]">07 →</span>
+          </div>
+          <h3 class="mt-4 text-lg font-bold tracking-tight text-[var(--text-primary)] group-hover:text-sky-400 [.light_&]:group-hover:text-sky-700 transition">
+            {t.cards.etfExplorer.title}
+          </h3>
+          <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+            {t.cards.etfExplorer.desc}
+          </p>
+        </div>
+        <div class="relative z-10 mt-5 pt-3 border-t border-[var(--border-subtle)] font-mono-num text-[11px] text-[var(--text-muted)]">
+          {t.cards.etfExplorer.footer}
         </div>
       </a>
     </div>

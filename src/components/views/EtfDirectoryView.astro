@@ -1,0 +1,149 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildAllEtfReports } from '../../lib/etfServer';
+import { formatCurrency, formatPercent, formatRatio } from '../../lib/format';
+import { localizePath, translateCategory, type Locale } from '../../lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const reports = buildAllEtfReports();
+const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
+
+const copy =
+  lang === 'es'
+    ? {
+        title: 'Explorador de ETFs — Rendimiento Histórico, CAGR y Drawdowns',
+        desc: 'Compara el rendimiento histórico real con dividendos reinvertidos (CAGR, Max Drawdown, Volatilidad y Sharpe) de 24 ETFs clave de EE.UU. y globales.',
+        badge: 'Base de Datos · 24 ETFs Reales',
+        heading: 'Explorador Histórico de ETFs',
+        sub: 'Rendimientos totales reales calculados con cierres ajustados (adjClose). Haz clic en cualquier ETF para ver su informe completo, crisis históricas y backtest.',
+        colEtf: 'ETF',
+        colCat: 'Categoría',
+        colSpan: 'Historia',
+        colCagr: 'CAGR',
+        colGrowth: '$10k →',
+        colDd: 'Max DD',
+        colVol: 'Volatilidad',
+        colSharpe: 'Sharpe',
+        colAction: 'Informe',
+        openBtn: 'Ver ficha →',
+      }
+    : {
+        title: 'US & Global ETF Performance Explorer — Historical CAGR & Drawdowns',
+        desc: 'Compare real dividend-adjusted historical CAGR, Max Drawdown, Volatility, and Sharpe Ratio across 24 flagship US and global ETFs.',
+        badge: 'Historical Database · 24 Real ETFs',
+        heading: 'ETF Historical Performance Explorer',
+        sub: 'Real total-return metrics computed from split- and dividend-adjusted closes (adjClose). Click any ETF for its full crisis report, calendar returns, and backtester.',
+        colEtf: 'ETF',
+        colCat: 'Category',
+        colSpan: 'History',
+        colCagr: 'CAGR',
+        colGrowth: '$10k →',
+        colDd: 'Max DD',
+        colVol: 'Volatility',
+        colSharpe: 'Sharpe',
+        colAction: 'Report',
+        openBtn: 'Deep dive →',
+      };
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: copy.heading,
+  numberOfItems: reports.length,
+  itemListElement: reports.map((r, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: `${r.meta.symbol} — ${r.meta.name}`,
+    url: `${siteOrigin}${localizePath(`/etf/${r.meta.symbol.toLowerCase()}`, lang)}`,
+  })),
+};
+---
+
+<BaseLayout title={copy.title} description={copy.desc} lang={lang} jsonLd={jsonLd}>
+  <div class="mb-7 space-y-1.5">
+    <span class="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-sky-300 [.light_&]:text-sky-700">
+      {copy.badge}
+    </span>
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+      {copy.heading}
+    </h1>
+    <p class="max-w-3xl text-sm text-[var(--text-secondary)]">{copy.sub}</p>
+  </div>
+
+  <div class="finlab-panel rounded-3xl overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs sm:text-sm">
+        <thead class="bg-[var(--bg-elevated)] font-mono-num text-[11px] uppercase text-[var(--text-muted)]">
+          <tr>
+            <th class="px-5 py-3.5 font-semibold">{copy.colEtf}</th>
+            <th class="px-4 py-3.5 font-semibold">{copy.colCat}</th>
+            <th class="px-4 py-3.5 font-semibold">{copy.colSpan}</th>
+            <th class="px-4 py-3.5 text-right font-semibold">{copy.colCagr}</th>
+            <th class="px-4 py-3.5 text-right font-semibold">{copy.colGrowth}</th>
+            <th class="px-4 py-3.5 text-right font-semibold">{copy.colDd}</th>
+            <th class="px-4 py-3.5 text-right font-semibold">{copy.colVol}</th>
+            <th class="px-4 py-3.5 text-right font-semibold">{copy.colSharpe}</th>
+            <th class="px-5 py-3.5 text-right font-semibold">{copy.colAction}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--border-subtle)] font-mono-num">
+          {
+            reports.map((r) => {
+              const m = r.comparison.portfolio.metrics;
+              const href = localizePath(`/etf/${r.meta.symbol.toLowerCase()}`, lang);
+              return (
+                <tr class="hover:bg-white/[0.03] transition">
+                  <td class="px-5 py-3">
+                    <a href={href} class="group block">
+                      <span class="font-bold text-sm text-[var(--text-primary)] group-hover:text-emerald-400 transition">
+                        {r.meta.symbol}
+                      </span>
+                      <span class="block font-sans text-xs text-[var(--text-muted)] truncate max-w-[230px]">
+                        {r.meta.name}
+                      </span>
+                    </a>
+                  </td>
+                  <td class="px-4 py-3 font-sans text-xs text-[var(--text-secondary)]">
+                    <span class="rounded-md bg-[var(--bg-elevated)] px-2 py-0.5">
+                      {translateCategory(r.meta.category, lang)}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-xs text-[var(--text-muted)]">
+                    {r.meta.start.slice(0, 4)}–{r.meta.end.slice(0, 4)}
+                  </td>
+                  <td class="px-4 py-3 text-right font-bold text-emerald-400 [.light_&]:text-emerald-700">
+                    {formatPercent(m.cagr, true)}
+                  </td>
+                  <td class="px-4 py-3 text-right text-[var(--text-primary)]">
+                    {formatCurrency(m.finalValue)}
+                  </td>
+                  <td class="px-4 py-3 text-right text-rose-400 [.light_&]:text-rose-700">
+                    {formatPercent(m.maxDrawdown)}
+                  </td>
+                  <td class="px-4 py-3 text-right text-[var(--text-secondary)]">
+                    {formatPercent(m.annualizedVolatility)}
+                  </td>
+                  <td class="px-4 py-3 text-right text-[var(--text-primary)]">
+                    {formatRatio(m.sharpeRatio)}
+                  </td>
+                  <td class="px-5 py-3 text-right font-sans">
+                    <a
+                      href={href}
+                      class="inline-flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-emerald-400 [.light_&]:text-emerald-700 hover:border-emerald-500/50 transition"
+                    >
+                      {copy.openBtn}
+                    </a>
+                  </td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</BaseLayout>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <radialGradient id="a1" cx="20%" cy="10%" r="60%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#070b12" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="a2" cx="85%" cy="15%" r="55%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#070b12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lineGrad" x1="120" y1="500" x2="1080" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="areaGrad" x1="0" y1="260" x2="0" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#070b12"/>
+  <rect width="1200" height="630" fill="url(#a1)"/>
+  <rect width="1200" height="630" fill="url(#a2)"/>
+  <rect x="44" y="44" width="1112" height="542" rx="32" fill="#0d131f" fill-opacity="0.86" stroke="#334155" stroke-opacity="0.45" stroke-width="1.5"/>
+  <rect x="96" y="96" width="54" height="54" rx="14" fill="#10b981" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.5" stroke-width="1.5"/>
+  <path d="M110 135L122 121L131 128L142 112" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="168" y="124" fill="#f1f5f9" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="800">FinLab Pro</text>
+  <text x="168" y="148" fill="#94a3b8" font-family="monospace" font-size="14" letter-spacing="2">QUANT WEALTH OBSERVATORY</text>
+  <text x="96" y="236" fill="#f8fafc" font-family="system-ui, -apple-system, sans-serif" font-size="54" font-weight="800">ETF Portfolio Backtester</text>
+  <text x="96" y="298" fill="#34d399" font-family="Georgia, serif" font-style="italic" font-size="52">&amp; Quantitative Calculators</text>
+  <text x="96" y="348" fill="#cbd5e1" font-family="system-ui, -apple-system, sans-serif" font-size="22">24 Real US ETFs · DRIP &amp; NAV Erosion · Lump Sum vs DCA · 10k-Path Monte Carlo</text>
+  <path d="M96 510 L210 486 L310 492 L430 446 L550 458 L670 398 L790 412 L920 330 L1080 282 L1080 540 L96 540 Z" fill="url(#areaGrad)"/>
+  <path d="M96 510 L210 486 L310 492 L430 446 L550 458 L670 398 L790 412 L920 330 L1080 282" stroke="url(#lineGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="1080" cy="282" r="8" fill="#34d399"/>
+  <circle cx="1080" cy="282" r="18" fill="#34d399" fill-opacity="0.22"/>
+</svg>

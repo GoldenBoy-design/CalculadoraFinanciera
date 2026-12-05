@@ -1,13 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { TOOL_PAGES_COPY, type Locale } from '../../lib/i18n';
+import { localizePath, TOOL_PAGES_COPY, type Locale } from '../../lib/i18n';
+import { TOOL_SEO_CONTENT, type SeoToolKey } from '../../lib/seoContent';
 import { BacktestTool } from '../calculators/BacktestTool';
 import { DripCalculator } from '../calculators/DripCalculator';
 import { MonteCarloTool } from '../calculators/MonteCarloTool';
 import { FeeDragCalculator } from '../calculators/FeeDragCalculator';
 import { CoastFireCalculator } from '../calculators/CoastFireCalculator';
+import { LumpSumVsDcaTool } from '../calculators/LumpSumVsDcaTool';
 
-export type ToolKey = 'backtest' | 'drip' | 'montecarlo' | 'fee-drag' | 'coast-fire';
+export type ToolKey = SeoToolKey;
 
 interface Props {
   lang: Locale;
@@ -16,6 +18,11 @@ interface Props {
 
 const { lang, tool } = Astro.props;
 const copy = TOOL_PAGES_COPY[lang][tool];
+const seo = TOOL_SEO_CONTENT[lang][tool];
+
+const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
+const homeUrl = `${siteOrigin}${localizePath('/', lang)}`;
+const pageUrl = `${siteOrigin}${Astro.url.pathname}`;
 
 const BADGE_CLASSES: Record<ToolKey, string> = {
   backtest: 'bg-indigo-500/15 text-indigo-300 [.light_&]:text-indigo-700',
@@ -23,10 +30,64 @@ const BADGE_CLASSES: Record<ToolKey, string> = {
   montecarlo: 'bg-violet-500/15 text-violet-300 [.light_&]:text-violet-700',
   'fee-drag': 'bg-rose-500/15 text-rose-400 [.light_&]:text-rose-700',
   'coast-fire': 'bg-amber-500/15 text-amber-300 [.light_&]:text-amber-700',
+  'lump-sum-vs-dca': 'bg-teal-500/15 text-teal-300 [.light_&]:text-teal-700',
 };
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: copy.heading,
+    description: copy.pageDesc,
+    url: pageUrl,
+    applicationCategory: 'FinanceApplication',
+    operatingSystem: 'Any',
+    inLanguage: lang,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'FinLab',
+      url: siteOrigin,
+    },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: lang === 'es' ? 'Inicio' : 'Home',
+        item: homeUrl,
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: copy.heading,
+        item: pageUrl,
+      },
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: seo.faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.a,
+      },
+    })),
+  },
+];
 ---
 
-<BaseLayout title={copy.pageTitle} description={copy.pageDesc} lang={lang}>
+<BaseLayout title={copy.pageTitle} description={copy.pageDesc} lang={lang} jsonLd={jsonLd}>
   <div class="mb-7 space-y-1.5">
     <span
       class={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono-num text-[11px] font-semibold ${BADGE_CLASSES[tool]}`}
@@ -46,4 +107,47 @@ const BADGE_CLASSES: Record<ToolKey, string> = {
   {tool === 'montecarlo' && <MonteCarloTool client:load lang={lang} />}
   {tool === 'fee-drag' && <FeeDragCalculator client:load lang={lang} />}
   {tool === 'coast-fire' && <CoastFireCalculator client:load lang={lang} />}
+  {tool === 'lump-sum-vs-dca' && <LumpSumVsDcaTool client:load lang={lang} />}
+
+  <!-- Metodología cuantitativa y Preguntas Frecuentes (SEO + Transparencia) -->
+  <section class="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div class="finlab-panel lg:col-span-5 rounded-3xl p-6 space-y-4">
+      <h2 class="text-base font-bold tracking-tight text-[var(--text-primary)]">
+        {seo.methodologyTitle}
+      </h2>
+      <ul class="space-y-3 text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+        {
+          seo.methodologyPoints.map((point) => (
+            <li class="flex items-start gap-2.5">
+              <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+              <span>{point}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="finlab-panel lg:col-span-7 rounded-3xl p-6 space-y-3">
+      <h2 class="text-base font-bold tracking-tight text-[var(--text-primary)]">
+        {seo.faqTitle}
+      </h2>
+      <div class="divide-y divide-[var(--border-subtle)]">
+        {
+          seo.faqs.map((faq, idx) => (
+            <details open={idx === 0} class="group py-3 first:pt-1 last:pb-0">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-[var(--text-primary)] hover:text-emerald-400 transition">
+                <span>{faq.q}</span>
+                <span class="font-mono-num text-xs text-[var(--text-muted)] group-open:rotate-45 transition-transform">
+                  +
+                </span>
+              </summary>
+              <p class="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+                {faq.a}
+              </p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
 </BaseLayout>

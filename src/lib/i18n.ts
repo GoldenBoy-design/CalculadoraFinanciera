@@ -36,6 +36,9 @@ const CATEGORY_ES_MAP: Record<string, string> = {
   'Gold / Hedge': 'Oro / Cobertura',
   'REITs / Real Estate': 'REITs / Inmobiliario',
   Sector: 'Sectorial',
+  'Global Equity': 'Renta Variable Global',
+  'Small Cap Value': 'Small Cap Value',
+  'Cash / T-Bills': 'Efectivo / Letras Tesoro',
 };
 
 const CATEGORY_EN_MAP: Record<string, string> = Object.fromEntries(
@@ -57,10 +60,12 @@ export const LAYOUT_COPY = {
     nav: [
       { path: '/', label: 'Home' },
       { path: '/tools/backtest', label: 'Backtester' },
+      { path: '/tools/lump-sum-vs-dca', label: 'Lump Sum vs DCA' },
       { path: '/calculators/drip', label: 'DRIP' },
       { path: '/tools/montecarlo', label: 'Monte Carlo' },
       { path: '/calculators/fee-drag', label: 'Fee Drag' },
       { path: '/calculators/coast-fire', label: 'Coast FIRE' },
+      { path: '/etf', label: 'ETFs' },
     ],
     themeAria: 'Switch between dark and light theme',
     themeTitle: 'Toggle Obsidian Dark / Editorial Ivory',
@@ -76,10 +81,12 @@ export const LAYOUT_COPY = {
     nav: [
       { path: '/', label: 'Inicio' },
       { path: '/tools/backtest', label: 'Backtester' },
+      { path: '/tools/lump-sum-vs-dca', label: 'Lump Sum vs DCA' },
       { path: '/calculators/drip', label: 'DRIP' },
       { path: '/tools/montecarlo', label: 'Monte Carlo' },
       { path: '/calculators/fee-drag', label: 'Fee Drag' },
       { path: '/calculators/coast-fire', label: 'Coast FIRE' },
+      { path: '/etf', label: 'ETFs' },
     ],
     themeAria: 'Cambiar entre tema oscuro y claro',
     themeTitle: 'Alternar entre Obsidian Dark e Ivory Light',
@@ -114,7 +121,7 @@ export const HOME_COPY = {
     previewSharpe: 'Sharpe',
     previewOpen: 'Inspect →',
     suiteEyebrow: 'Quantitative Suite',
-    suiteTitle: 'Five precision engines built for data-driven investors',
+    suiteTitle: 'Six precision engines built for data-driven investors',
     suiteMeta: 'Shareable URL state · CSV export & 2× Retina PNG on every tool',
     moreLabel: 'more',
     cards: {
@@ -147,6 +154,18 @@ export const HOME_COPY = {
         desc: 'Find out how much you need invested today to stop saving for retirement using the exact Fisher real-return equation.',
         footer: "Today's dollars vs Nominal",
       },
+      lumpSum: {
+        badge: 'Historical Rolling Study',
+        title: 'Lump Sum vs. DCA Backtester',
+        desc: 'Test every historical entry month across 34 years of real ETF data—including T-Bill interest on idle DCA cash—to measure exact win rates.',
+        footer: '390+ rolling windows · T-Bill yield',
+      },
+      etfExplorer: {
+        badge: '24 US & Global ETFs',
+        title: 'ETF Performance Explorer',
+        desc: 'Compare real historical CAGR, Max Drawdown, Volatility, and Sharpe Ratio across 24 flagship ETFs with dedicated deep-dive pages.',
+        footer: 'Compare SPY, VOO, SCHD, QQQ, JEPI & more',
+      },
     },
   },
   es: {
@@ -172,7 +191,7 @@ export const HOME_COPY = {
     previewSharpe: 'Sharpe',
     previewOpen: 'Abrir →',
     suiteEyebrow: 'Suite Cuantitativa',
-    suiteTitle: 'Cinco motores diseñados para decidir con datos',
+    suiteTitle: 'Seis motores diseñados para decidir con datos',
     suiteMeta: 'Estado sincronizado en URL · Exportación CSV y PNG 2× Retina en cada herramienta',
     moreLabel: 'más',
     cards: {
@@ -204,6 +223,18 @@ export const HOME_COPY = {
         title: 'Calculadora Coast FIRE',
         desc: 'Encuentra el capital que necesitas hoy para dejar de ahorrar para tu retiro usando rentabilidad real exacta (ecuación de Fisher).',
         footer: 'Dólares reales vs nominales',
+      },
+      lumpSum: {
+        badge: 'Estudio Histórico Móvil',
+        title: 'Lump Sum vs. DCA Histórico',
+        desc: 'Evalúa cada mes de entrada en hasta 34 años de datos reales de ETFs —con rendimiento en letras para el efectivo en espera— para medir tasas exactas de éxito.',
+        footer: '390+ ventanas móviles · Interés T-Bills',
+      },
+      etfExplorer: {
+        badge: '24 ETFs EE.UU. y Globales',
+        title: 'Explorador de ETFs',
+        desc: 'Compara CAGR histórico real, Max Drawdown, volatilidad y Sharpe de 24 ETFs clave con fichas detalladas listas para backtesting.',
+        footer: 'Compara SPY, VOO, SCHD, QQQ, JEPI y más',
       },
     },
   },
@@ -256,6 +287,15 @@ export const TOOL_PAGES_COPY = {
       subtitle:
         'Discover how much capital you need invested today so compound growth reaches your full FIRE target by retirement age using the exact Fisher real-return formula.',
     },
+    'lump-sum-vs-dca': {
+      pageTitle: 'Lump Sum vs. Dollar-Cost Averaging (DCA) Historical Calculator',
+      pageDesc:
+        'Backtest Lump Sum vs. DCA across every historical entry month on SPY, VOO, QQQ, VTI, SCHD and 24 real ETFs, including T-Bill cash yield.',
+      badge: '06 · Rolling Historical Evidence · Real Data',
+      heading: 'Lump Sum vs. Dollar-Cost Averaging (DCA)',
+      subtitle:
+        'Test every single historical start month across decades of dividend-adjusted ETF data—crediting realistic T-Bill / HYSA yield on uninvested DCA cash.',
+    },
   },
   es: {
     backtest: {
@@ -302,6 +342,15 @@ export const TOOL_PAGES_COPY = {
       heading: 'Calculadora Coast FIRE (Ajustada por Inflación)',
       subtitle:
         'Calcula el capital necesario hoy para que tus inversiones alcancen tu meta FIRE usando rentabilidad real exacta (ecuación de Fisher).',
+    },
+    'lump-sum-vs-dca': {
+      pageTitle: 'Calculadora Lump Sum vs. DCA con Datos Históricos',
+      pageDesc:
+        'Compara invertir de golpe (Lump Sum) frente a Dollar-Cost Averaging (DCA) en cada mes histórico de SPY, VOO, QQQ, SCHD y 24 ETFs reales.',
+      badge: '06 · Evidencia Histórica Móvil · Datos Reales',
+      heading: 'Lump Sum vs. Dollar-Cost Averaging (DCA)',
+      subtitle:
+        'Evalúa cada mes de entrada en décadas de datos reales ajustados por dividendos, acreditando intereses realistas de Letras del Tesoro al efectivo en espera.',
     },
   },
 } as const;

@@ -12,6 +12,8 @@ interface Props {
   title: string;
   description?: string;
   lang?: Locale;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  keywords?: string;
 }
 
 const pathname = Astro.url.pathname;
@@ -19,14 +21,24 @@ const lang: Locale = Astro.props.lang ?? getLocaleFromPath(pathname);
 const copy = LAYOUT_COPY[lang];
 const basePath = stripLocalePrefix(pathname);
 
-const { title, description = copy.defaultDesc } = Astro.props;
+const { title, description = copy.defaultDesc, jsonLd, keywords } = Astro.props;
 
+const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
 const enHref = localizePath(basePath, 'en');
 const esHref = localizePath(basePath, 'es');
+const enAbsUrl = enHref === '/' ? `${siteOrigin}/` : `${siteOrigin}${enHref}`;
+const esAbsUrl = `${siteOrigin}${esHref}`;
+const canonicalUrl = lang === 'es' ? esAbsUrl : enAbsUrl;
+const ogImageUrl = `${siteOrigin}/og-image.svg`;
+const gscVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION as string | undefined;
+
+const fullTitle = title.includes('FinLab') ? title : `${title} · FinLab`;
+
+const jsonLdSchemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
 function isActive(targetBasePath: string): boolean {
   if (targetBasePath === '/') return basePath === '/';
-  return basePath.startsWith(targetBasePath);
+  return basePath === targetBasePath || basePath.startsWith(`${targetBasePath}/`);
 }
 ---
 
@@ -36,17 +48,47 @@ function isActive(targetBasePath: string): boolean {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    {keywords && <meta name="keywords" content={keywords} />}
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#070b12" />
+    {gscVerification && <meta name="google-site-verification" content={gscVerification} />}
+
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate" hreflang="en" href={enHref} />
-    <link rel="alternate" hreflang="es" href={esHref} />
-    <link rel="alternate" hreflang="x-default" href={enHref} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="en" href={enAbsUrl} />
+    <link rel="alternate" hreflang="es" href={esAbsUrl} />
+    <link rel="alternate" hreflang="x-default" href={enAbsUrl} />
+
+    <!-- Open Graph / Social SEO -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FinLab" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
+    <meta property="og:locale:alternate" content={lang === 'es' ? 'en_US' : 'es_ES'} />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <title>{title} · FinLab</title>
+    <title>{fullTitle}</title>
+
+    {
+      jsonLdSchemas.map((schema) => (
+        <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+      ))
+    }
+
     <script is:inline>
       (() => {
         try {
@@ -119,7 +161,7 @@ function isActive(targetBasePath: string): boolean {
               <a
                 href={localizePath(link.path, lang)}
                 class:list={[
-                  'whitespace-nowrap rounded-lg px-3 py-1.5 text-xs sm:text-[13px] font-semibold transition-all',
+                  'whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all',
                   isActive(link.path)
                     ? 'bg-[var(--bg-pill-active)] text-[var(--text-primary)] shadow-xs ring-1 ring-emerald-500/30'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/5',
@@ -132,7 +174,6 @@ function isActive(targetBasePath: string): boolean {
         </nav>
 
         <div class="flex items-center gap-2 shrink-0">
-          <!-- Selector EN / ES que conserva los parámetros URL de la simulación -->
           <div
             class="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-pill)] p-0.5 font-mono-num text-[11px] font-bold"
             aria-label={copy.langSwitchAria}
@@ -214,7 +255,10 @@ function isActive(targetBasePath: string): boolean {
             <strong class="text-[var(--text-secondary)]">FinLab</strong> — {copy.footerLeft}
           </p>
         </div>
-        <p>{copy.footerRight}</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="/sitemap.xml" class="hover:text-emerald-400 transition">Sitemap</a>
+          <span>{copy.footerRight}</span>
+        </div>
       </div>
     </footer>
 
@@ -238,7 +282,6 @@ function isActive(targetBasePath: string): boolean {
           window.dispatchEvent(new Event('finlab-theme-change'));
         });
 
-        // Preservar query string (?a=VOO:60,SCHD:40...) al alternar entre EN y ES
         document.querySelectorAll('a[data-lang-switch]').forEach((el) => {
           el.addEventListener('click', (ev) => {
             const href = el.getAttribute('href');

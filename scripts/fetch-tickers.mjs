@@ -31,6 +31,12 @@ export const TICKER_UNIVERSE = [
   { symbol: 'VNQ', name: 'Vanguard Real Estate ETF', type: 'ETF', category: 'REITs / Real Estate' },
   { symbol: 'XLK', name: 'Technology Select Sector SPDR Fund', type: 'ETF', category: 'Sector' },
   { symbol: 'XLV', name: 'Health Care Select Sector SPDR Fund', type: 'ETF', category: 'Sector' },
+  { symbol: 'VT', name: 'Vanguard Total World Stock ETF', type: 'ETF', category: 'Global Equity' },
+  { symbol: 'VGT', name: 'Vanguard Information Technology ETF', type: 'ETF', category: 'Growth / Tech' },
+  { symbol: 'DGRO', name: 'iShares Core Dividend Growth ETF', type: 'ETF', category: 'Dividends' },
+  { symbol: 'JEPQ', name: 'JPMorgan Nasdaq Equity Premium Income ETF', type: 'ETF', category: 'Income / Covered Call' },
+  { symbol: 'AVUV', name: 'Avantis U.S. Small Cap Value ETF', type: 'ETF', category: 'Small Cap Value' },
+  { symbol: 'SGOV', name: 'iShares 0-3 Month Treasury Bond ETF', type: 'ETF', category: 'Cash / T-Bills' },
 ];
 
 const USER_AGENT =

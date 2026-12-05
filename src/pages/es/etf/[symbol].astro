@@ -1,0 +1,16 @@
+---
+import EtfDetailView from '../../../components/views/EtfDetailView.astro';
+import { loadEtfIndexServer } from '../../../lib/etfServer';
+
+export function getStaticPaths() {
+  const index = loadEtfIndexServer();
+  return index.tickers.map((t) => ({
+    params: { symbol: t.symbol.toLowerCase() },
+    props: { symbol: t.symbol },
+  }));
+}
+
+const { symbol } = Astro.props;
+---
+
+<EtfDetailView lang="es" symbol={symbol} />
