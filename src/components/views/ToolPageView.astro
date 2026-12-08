@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { localizePath, TOOL_PAGES_COPY, type Locale } from '../../lib/i18n';
 import { TOOL_SEO_CONTENT, type SeoToolKey } from '../../lib/seoContent';
+import { loadEtfIndexServer, loadTickerSeriesServer } from '../../lib/etfServer';
 import { BacktestTool } from '../calculators/BacktestTool';
 import { DripCalculator } from '../calculators/DripCalculator';
 import { MonteCarloTool } from '../calculators/MonteCarloTool';
@@ -20,9 +21,25 @@ const { lang, tool } = Astro.props;
 const copy = TOOL_PAGES_COPY[lang][tool];
 const seo = TOOL_SEO_CONTENT[lang][tool];
 
+// Pre-cargar en SSR los datos iniciales para que Googlebot y el primer render reciban cifras reales sin spinner
+const etfIndex =
+  tool === 'backtest' || tool === 'lump-sum-vs-dca' ? loadEtfIndexServer() : null;
+
+const backtestInitialMap =
+  tool === 'backtest'
+    ? {
+        VOO: loadTickerSeriesServer('VOO'),
+        SCHD: loadTickerSeriesServer('SCHD'),
+        SPY: loadTickerSeriesServer('SPY'),
+      }
+    : undefined;
+
+const lsdInitialSeries =
+  tool === 'lump-sum-vs-dca' ? loadTickerSeriesServer('SPY') : undefined;
+
 const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
 const homeUrl = `${siteOrigin}${localizePath('/', lang)}`;
-const pageUrl = `${siteOrigin}${Astro.url.pathname}`;
+const pageUrl = `${siteOrigin}${localizePath(Astro.url.pathname, lang)}`;
 
 const BADGE_CLASSES: Record<ToolKey, string> = {
   backtest: 'bg-indigo-500/15 text-indigo-300 [.light_&]:text-indigo-700',
@@ -32,6 +49,18 @@ const BADGE_CLASSES: Record<ToolKey, string> = {
   'coast-fire': 'bg-amber-500/15 text-amber-300 [.light_&]:text-amber-700',
   'lump-sum-vs-dca': 'bg-teal-500/15 text-teal-300 [.light_&]:text-teal-700',
 };
+
+const ALL_TOOLS: { key: ToolKey; path: string; labelEn: string; labelEs: string }[] = [
+  { key: 'backtest', path: '/tools/backtest/', labelEn: 'ETF Portfolio Backtester', labelEs: 'Backtester de ETFs' },
+  { key: 'lump-sum-vs-dca', path: '/tools/lump-sum-vs-dca/', labelEn: 'Lump Sum vs. DCA Study', labelEs: 'Lump Sum vs. DCA' },
+  { key: 'drip', path: '/calculators/drip/', labelEn: 'DRIP & NAV Erosion', labelEs: 'Calculadora DRIP' },
+  { key: 'montecarlo', path: '/tools/montecarlo/', labelEn: 'Monte Carlo Simulator', labelEs: 'Simulador Monte Carlo' },
+  { key: 'fee-drag', path: '/calculators/fee-drag/', labelEn: 'ETF Fee Drag (TER)', labelEs: 'Fee Drag (Comisiones)' },
+  { key: 'coast-fire', path: '/calculators/coast-fire/', labelEn: 'Coast FIRE Calculator', labelEs: 'Calculadora Coast FIRE' },
+];
+
+const relatedTools = ALL_TOOLS.filter((item) => item.key !== tool);
+const featuredEtfs = ['VOO', 'SPY', 'SCHD', 'QQQ', 'JEPI', 'VTI', 'TLT', 'GLD'];
 
 const jsonLd = [
   {
@@ -102,14 +131,33 @@ const jsonLd = [
     </p>
   </div>
 
-  {tool === 'backtest' && <BacktestTool client:load lang={lang} />}
+  {
+    tool === 'backtest' && (
+      <BacktestTool
+        client:load
+        lang={lang}
+        initialCatalog={etfIndex?.tickers ?? []}
+        initialUpdatedAt={etfIndex?.updatedAt ?? ''}
+        initialTickerMap={backtestInitialMap}
+      />
+    )
+  }
   {tool === 'drip' && <DripCalculator client:load lang={lang} />}
   {tool === 'montecarlo' && <MonteCarloTool client:load lang={lang} />}
   {tool === 'fee-drag' && <FeeDragCalculator client:load lang={lang} />}
   {tool === 'coast-fire' && <CoastFireCalculator client:load lang={lang} />}
-  {tool === 'lump-sum-vs-dca' && <LumpSumVsDcaTool client:load lang={lang} />}
+  {
+    tool === 'lump-sum-vs-dca' && (
+      <LumpSumVsDcaTool
+        client:load
+        lang={lang}
+        initialCatalog={etfIndex?.tickers ?? []}
+        initialSeries={lsdInitialSeries ?? null}
+      />
+    )
+  }
 
-  <!-- Metodología cuantitativa y Preguntas Frecuentes (SEO + Transparencia) -->
+  <!-- Metodología cuantitativa y Preguntas Frecuentes -->
   <section class="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-12">
     <div class="finlab-panel lg:col-span-5 rounded-3xl p-6 space-y-4">
       <h2 class="text-base font-bold tracking-tight text-[var(--text-primary)]">
@@ -125,6 +173,14 @@ const jsonLd = [
           ))
         }
       </ul>
+      <div class="pt-2 border-t border-[var(--border-subtle)]">
+        <a
+          href={localizePath('/about/', lang)}
+          class="text-xs font-semibold text-emerald-400 [.light_&]:text-emerald-700 hover:underline"
+        >
+          {lang === 'es' ? 'Leer documentación metodológica completa →' : 'Read full quantitative methodology →'}
+        </a>
+      </div>
     </div>
 
     <div class="finlab-panel lg:col-span-7 rounded-3xl p-6 space-y-3">
@@ -147,6 +203,53 @@ const jsonLd = [
             </details>
           ))
         }
+      </div>
+    </div>
+  </section>
+
+  <!-- Enlazado interno semántico (clúster temático para usuarios y Googlebot) -->
+  <section class="mt-8 finlab-panel rounded-3xl p-6">
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div>
+        <h3 class="font-mono-num text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          {lang === 'es' ? 'Otras herramientas relacionadas' : 'Explore Related Calculators'}
+        </h3>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {
+            relatedTools.map((rt) => (
+              <a
+                href={localizePath(rt.path, lang)}
+                class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-emerald-500/40 hover:text-[var(--text-primary)] transition"
+              >
+                {lang === 'es' ? rt.labelEs : rt.labelEn}
+              </a>
+            ))
+          }
+        </div>
+      </div>
+
+      <div>
+        <h3 class="font-mono-num text-[11px] font-bold uppercase tracking-widest text-[var(--text-muted)]">
+          {lang === 'es' ? 'Informes históricos de ETFs populares' : 'Popular ETF Historical Reports'}
+        </h3>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {
+            featuredEtfs.map((sym) => (
+              <a
+                href={localizePath(`/etf/${sym.toLowerCase()}/`, lang)}
+                class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono-num text-xs font-bold text-emerald-400 [.light_&]:text-emerald-700 hover:border-emerald-500/50 transition"
+              >
+                {sym}
+              </a>
+            ))
+          }
+          <a
+            href={localizePath('/etf/', lang)}
+            class="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition"
+          >
+            {lang === 'es' ? 'Ver los 24 ETFs →' : 'View all 24 ETFs →'}
+          </a>
+        </div>
       </div>
     </div>
   </section>

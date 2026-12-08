@@ -26,7 +26,7 @@ const { title, description = copy.defaultDesc, jsonLd, keywords } = Astro.props;
 const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
 const enHref = localizePath(basePath, 'en');
 const esHref = localizePath(basePath, 'es');
-const enAbsUrl = enHref === '/' ? `${siteOrigin}/` : `${siteOrigin}${enHref}`;
+const enAbsUrl = `${siteOrigin}${enHref}`;
 const esAbsUrl = `${siteOrigin}${esHref}`;
 const canonicalUrl = lang === 'es' ? esAbsUrl : enAbsUrl;
 const ogImageUrl = `${siteOrigin}/og-image.svg`;
@@ -37,8 +37,9 @@ const fullTitle = title.includes('FinLab') ? title : `${title} · FinLab`;
 const jsonLdSchemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 
 function isActive(targetBasePath: string): boolean {
-  if (targetBasePath === '/') return basePath === '/';
-  return basePath === targetBasePath || basePath.startsWith(`${targetBasePath}/`);
+  const normalizedTarget = targetBasePath === '/' ? '/' : targetBasePath.endsWith('/') ? targetBasePath : `${targetBasePath}/`;
+  if (normalizedTarget === '/') return basePath === '/';
+  return basePath === normalizedTarget || basePath.startsWith(normalizedTarget);
 }
 ---
 
@@ -256,6 +257,12 @@ function isActive(targetBasePath: string): boolean {
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-4">
+          <a href={localizePath('/about/', lang)} class="hover:text-emerald-400 transition">
+            {lang === 'es' ? 'Metodología' : 'Methodology & About'}
+          </a>
+          <a href={localizePath('/privacy/', lang)} class="hover:text-emerald-400 transition">
+            {lang === 'es' ? 'Privacidad y Aviso' : 'Privacy & Disclaimer'}
+          </a>
           <a href="/sitemap.xml" class="hover:text-emerald-400 transition">Sitemap</a>
           <span>{copy.footerRight}</span>
         </div>

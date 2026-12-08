@@ -35,6 +35,8 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 
 export interface LumpSumVsDcaToolProps {
   lang?: Locale;
+  initialCatalog?: TickerCatalogItem[];
+  initialSeries?: TickerSeries | null;
 }
 
 const PRESETS = [
@@ -175,18 +177,22 @@ const COPY = {
   },
 } as const;
 
-export function LumpSumVsDcaTool({ lang = 'en' }: LumpSumVsDcaToolProps) {
+export function LumpSumVsDcaTool({
+  lang = 'en',
+  initialCatalog = [],
+  initialSeries = null,
+}: LumpSumVsDcaToolProps) {
   const t = COPY[lang];
-  const [catalog, setCatalog] = useState<TickerCatalogItem[]>([]);
-  const [symbol, setSymbol] = useState('SPY');
+  const [catalog, setCatalog] = useState<TickerCatalogItem[]>(initialCatalog);
+  const [symbol, setSymbol] = useState(initialSeries?.symbol ?? 'SPY');
   const [totalAmount, setTotalAmount] = useState(100000);
   const [dcaMonths, setDcaMonths] = useState(12);
   const [holdingMonths, setHoldingMonths] = useState(12);
   const [cashYieldPct, setCashYieldPct] = useState(4);
   const [activePreset, setActivePreset] = useState<string | null>('spy-12m');
 
-  const [series, setSeries] = useState<TickerSeries | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [series, setSeries] = useState<TickerSeries | null>(initialSeries);
+  const [loading, setLoading] = useState(initialSeries === null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -224,6 +230,10 @@ export function LumpSumVsDcaTool({ lang = 'en' }: LumpSumVsDcaToolProps) {
   }, [symbol, totalAmount, dcaMonths, holdingMonths, cashYieldPct, hydrated]);
 
   useEffect(() => {
+    if (series && series.symbol === symbol) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setErrorMsg(null);

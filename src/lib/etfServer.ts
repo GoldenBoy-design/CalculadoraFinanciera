@@ -9,13 +9,28 @@ import {
   calculateCrisisStressTests,
   type CrisisStressResult,
 } from './math/analysis';
+import { runLumpSumVsDca, type LumpSumVsDcaResult } from './math/lumpSumVsDca';
+import { ETF_PROFILES, type EtfProfile } from './etfProfiles';
 import type { TickerCatalogItem, TickerIndexPayload } from './tickerClient';
+
+export interface PeerSnapshot {
+  symbol: string;
+  name: string;
+  expenseRatio: string;
+  cagr: number;
+  maxDrawdown: number;
+  sharpeRatio: number;
+  startYear: string;
+}
 
 export interface EtfReportData {
   meta: TickerCatalogItem;
+  profile: EtfProfile;
   updatedAt: string;
   comparison: BacktestComparisonResult;
   crises: CrisisStressResult[];
+  lumpSum12m: LumpSumVsDcaResult | null;
+  peers: PeerSnapshot[];
   bestYear: { year: string; returnPct: number } | null;
   worstYear: { year: string; returnPct: number } | null;
   svgCurve: {
@@ -47,6 +62,35 @@ export function loadTickerSeriesServer(symbol: string): TickerSeries {
   return parsed;
 }
 
+function getPeerSnapshot(symbol: string): PeerSnapshot | null {
+  const index = loadEtfIndexServer();
+  const meta = index.tickers.find((t) => t.symbol === symbol);
+  if (!meta) return null;
+
+  const series = loadTickerSeriesServer(symbol);
+  const bt = runBacktestWithBenchmark(
+    {
+      allocations: [{ symbol, weight: 100 }],
+      initialAmount: 10000,
+      monthlyContribution: 0,
+      rebalanceMonths: 0,
+      annualRiskFreeRate: 0.04,
+    },
+    { [symbol]: series },
+    null,
+  );
+
+  return {
+    symbol,
+    name: meta.name,
+    expenseRatio: ETF_PROFILES[symbol]?.expenseRatio ?? '—',
+    cagr: bt.portfolio.metrics.cagr,
+    maxDrawdown: bt.portfolio.metrics.maxDrawdown,
+    sharpeRatio: bt.portfolio.metrics.sharpeRatio,
+    startYear: meta.start.slice(0, 4),
+  };
+}
+
 export function buildEtfReport(symbol: string): EtfReportData {
   const index = loadEtfIndexServer();
   const upper = symbol.toUpperCase();
@@ -54,6 +98,21 @@ export function buildEtfReport(symbol: string): EtfReportData {
   if (!meta) {
     throw new Error(`Unknown ETF symbol: ${symbol}`);
   }
+
+  const profile = ETF_PROFILES[upper] ?? {
+    issuer: 'ETF Provider',
+    expenseRatio: '—',
+    indexTracked: meta.name,
+    payoutFreqEn: 'Quarterly',
+    payoutFreqEs: 'Trimestral',
+    peers: ['SPY', 'VOO', 'VTI'] as [string, string, string],
+    thesisEn: `${meta.symbol} (${meta.name}) provides liquid ETF exposure in the ${meta.category} category.`,
+    thesisEs: `${meta.symbol} (${meta.name}) ofrece exposición líquida en la categoría ${meta.category}.`,
+    roleEn: 'Portfolio building block.',
+    roleEs: 'Componente diversificador de cartera.',
+    risksEn: 'Subject to market volatility and drawdowns.',
+    risksEs: 'Sujeto a volatilidad y caídas de mercado.',
+  };
 
   const series = loadTickerSeriesServer(upper);
   const spy = loadTickerSeriesServer('SPY');
@@ -78,6 +137,20 @@ export function buildEtfReport(symbol: string): EtfReportData {
     comparison.portfolio.series,
     comparison.benchmark?.series,
   );
+
+  let lumpSum12m: LumpSumVsDcaResult | null = null;
+  if (series.dates.length > 13) {
+    lumpSum12m = runLumpSumVsDca(series, {
+      totalAmount: 100000,
+      dcaMonths: 12,
+      holdingMonths: 12,
+      cashAnnualYield: 0.04,
+    });
+  }
+
+  const peers: PeerSnapshot[] = profile.peers
+    .map((p) => getPeerSnapshot(p))
+    .filter((item): item is PeerSnapshot => item !== null);
 
   const annual = comparison.portfolio.metrics.annualReturns;
   let bestYear: { year: string; returnPct: number } | null = null;
@@ -120,9 +193,12 @@ export function buildEtfReport(symbol: string): EtfReportData {
 
   return {
     meta,
+    profile,
     updatedAt: index.updatedAt,
     comparison,
     crises,
+    lumpSum12m,
+    peers,
     bestYear,
     worstYear,
     svgCurve: {

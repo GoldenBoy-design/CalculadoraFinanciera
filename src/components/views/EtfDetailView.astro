@@ -16,56 +16,82 @@ interface Props {
 
 const { lang, symbol } = Astro.props;
 const report = buildEtfReport(symbol);
-const { meta, comparison, crises, bestYear, worstYear, svgCurve, updatedAt } = report;
+const { meta, profile, comparison, crises, lumpSum12m, peers, bestYear, worstYear, svgCurve, updatedAt } = report;
 const m = comparison.portfolio.metrics;
 const bm = comparison.benchmark?.metrics;
 
 const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
-const pageUrl = `${siteOrigin}${Astro.url.pathname}`;
-const etfListUrl = localizePath('/etf', lang);
-const backtestUrl = `${localizePath('/tools/backtest', lang)}?a=${meta.symbol}:100&init=10000&dca=500&reb=12&bench=SPY`;
-const backtest6040Url = `${localizePath('/tools/backtest', lang)}?a=${meta.symbol}:60,BND:40&init=10000&dca=500&reb=12&bench=SPY`;
-const lumpSumUrl = `${localizePath('/tools/lump-sum-vs-dca', lang)}?sym=${meta.symbol}&amt=100000&dcaMo=12&hold=12&cash=4`;
-const mcUrl = `${localizePath('/tools/montecarlo', lang)}?init=25000&dca=500&ret=${Math.max(1, Math.min(18, Number((m.cagr * 100).toFixed(2))))}&vol=${Math.max(2, Math.min(35, Number((m.annualizedVolatility * 100).toFixed(2))))}&yrs=25&sims=5000`;
+const pageUrl = `${siteOrigin}${localizePath(`/etf/${meta.symbol.toLowerCase()}/`, lang)}`;
+const etfListUrl = localizePath('/etf/', lang);
+const backtestUrl = `${localizePath('/tools/backtest/', lang)}?a=${meta.symbol}:100&init=10000&dca=500&reb=12&bench=SPY`;
+const backtest6040Url = `${localizePath('/tools/backtest/', lang)}?a=${meta.symbol}:60,BND:40&init=10000&dca=500&reb=12&bench=SPY`;
+const lumpSumUrl = `${localizePath('/tools/lump-sum-vs-dca/', lang)}?sym=${meta.symbol}&amt=100000&dcaMo=12&hold=12&cash=4`;
+const mcUrl = `${localizePath('/tools/montecarlo/', lang)}?init=25000&dca=500&ret=${Math.max(1, Math.min(18, Number((m.cagr * 100).toFixed(2))))}&vol=${Math.max(2, Math.min(35, Number((m.annualizedVolatility * 100).toFixed(2))))}&yrs=25&sims=5000`;
 
 const cat = translateCategory(meta.category, lang);
 const startLabel = formatYearMonth(comparison.portfolio.startDate, lang);
 const endLabel = formatYearMonth(comparison.portfolio.endDate, lang);
 const yearsFloat = (m.months / 12).toFixed(1);
 
+const cagrDiffVsSpy = bm ? m.cagr - bm.cagr : null;
+const ddDiffVsSpy = bm ? m.maxDrawdown - bm.maxDrawdown : null;
+
 const copy =
   lang === 'es'
     ? {
-        title: `${meta.symbol} (${meta.name}) — Rendimiento Histórico, CAGR y Max Drawdown`,
-        desc: `Análisis histórico real de ${meta.symbol} (${meta.name}) desde ${startLabel} hasta ${endLabel}: CAGR ${formatPercent(m.cagr, true)}, Max Drawdown ${formatPercent(m.maxDrawdown)}, Volatilidad ${formatPercent(m.annualizedVolatility)} y Sharpe ${formatRatio(m.sharpeRatio)}.`,
-        backToAll: '← Todos los ETFs',
+        title: `${meta.symbol} (${meta.name}) — Rendimiento Histórico, CAGR, Drawdown y Análisis`,
+        desc: `Análisis histórico real de ${meta.symbol} (${meta.name}) desde ${startLabel} hasta ${endLabel}: CAGR ${formatPercent(m.cagr, true)}, Max Drawdown ${formatPercent(m.maxDrawdown)}, TER ${profile.expenseRatio}, Sharpe ${formatRatio(m.sharpeRatio)} y estudio Lump Sum vs DCA.`,
+        backToAll: '← Explorador de los 24 ETFs',
         ctaBacktest: `Hacer Backtest de ${meta.symbol}`,
         ctaLsd: `Lump Sum vs DCA en ${meta.symbol}`,
-        ctaMc: `Simular ${meta.symbol} en Monte Carlo`,
+        ctaMc: `Monte Carlo con ${meta.symbol}`,
         cta6040: `Probar ${meta.symbol} 60 / BND 40`,
         kpiCagr: 'CAGR Histórico',
         kpiGrowth: '$10,000 invertidos',
         kpiDd: 'Máximo Drawdown',
         kpiSharpe: 'Sharpe Ratio',
+        profileTitle: `Tesis de Inversión y Perfil Fundamental de ${meta.symbol}`,
+        issuerLabel: 'Gestora',
+        terLabel: 'Comisión (TER)',
+        indexLabel: 'Índice / Estrategia',
+        freqLabel: 'Distribución',
+        roleLabel: 'Rol en cartera',
+        risksLabel: 'Riesgos y trade-offs',
+        quantSummaryTitle: `Análisis Cuantitativo vs. S&P 500 (${yearsFloat} años)`,
+        quantNarrative: bm
+          ? `Entre ${startLabel} y ${endLabel}, ${meta.symbol} registró un CAGR de ${formatPercent(m.cagr, true)} frente a ${formatPercent(bm.cagr, true)} de SPY (${formatPercent(cagrDiffVsSpy ?? 0, true)} anualizado), con un drawdown máximo de ${formatPercent(m.maxDrawdown)} frente a ${formatPercent(bm.maxDrawdown)} del S&P 500 (${(ddDiffVsSpy ?? 0) >= 0 ? 'caída más contenida' : 'caída más profunda'}). El porcentaje de meses positivos fue de ${formatPercent(m.positiveMonthsPct)} con una volatilidad anualizada de ${formatPercent(m.annualizedVolatility)}.`
+          : `Entre ${startLabel} y ${endLabel}, ${meta.symbol} registró un CAGR total ajustado por dividendos de ${formatPercent(m.cagr, true)}, convirtiendo $10,000 iniciales en ${formatCurrency(m.finalValue)}, con ${formatPercent(m.positiveMonthsPct)} de meses positivos y un ratio Calmar de ${formatRatio(m.calmarRatio)}.`,
+        lsdTitle: `Evidencia Lump Sum vs. DCA en ${meta.symbol} (12 meses)`,
+        lsdBody: lumpSum12m
+          ? `Al evaluar las ${lumpSum12m.windowsEvaluated} ventanas históricas mensuales de ${meta.symbol} (acreditando 4% anual de T-Bills al efectivo en espera), invertir de golpe (Lump Sum) superó a un DCA de 12 meses el ${formatPercent(lumpSum12m.lumpSumWinRate)} de las veces, con una diferencia media de ${lumpSum12m.avgOutperformanceUsd >= 0 ? '+' : ''}${formatCurrency(lumpSum12m.avgOutperformanceUsd)} sobre $100,000.`
+          : '',
         curveTitle: `Crecimiento de $10,000 en ${meta.symbol}${bm ? ' vs. SPY (S&P 500)' : ''}`,
         curveSub: `Cierres mensuales ajustados con dividendos reinvertidos (${startLabel} – ${endLabel} · ${yearsFloat} años).`,
         crisisTitle: `Comportamiento de ${meta.symbol} en Crisis Históricas`,
         annualTitle: `Retornos Anuales de ${meta.symbol}`,
+        peersTitle: `Comparativa de ${meta.symbol} frente a ETFs Alternativos`,
+        peersSub: 'Compara comisiones, CAGR histórico y caídas máximas contra sus pares más cercanos.',
+        comparePairBtn: (p: string) => `Comparar ${meta.symbol} vs ${p} →`,
         bestLabel: 'Mejor año',
         worstLabel: 'Peor año',
         posMonths: 'Meses positivos',
         volLabel: 'Volatilidad anual',
         sortinoLabel: 'Sortino Ratio',
-        updatedLabel: 'Datos actualizados',
+        updatedLabel: 'Actualizado',
+        faqTitle: `Preguntas Frecuentes sobre ${meta.symbol}`,
         faq1Q: `¿Cuál ha sido el rendimiento anualizado (CAGR) histórico de ${meta.symbol}?`,
         faq1A: `Desde ${startLabel} hasta ${endLabel} (${yearsFloat} años), ${meta.symbol} (${meta.name}) obtuvo un CAGR total ajustado por dividendos de ${formatPercent(m.cagr, true)}, convirtiendo $10,000 iniciales en ${formatCurrency(m.finalValue)}.`,
-        faq2Q: `¿Cuál fue la mayor caída histórica (Max Drawdown) de ${meta.symbol}?`,
-        faq2A: `El máximo drawdown mensual ajustado de ${meta.symbol} en este periodo fue de ${formatPercent(m.maxDrawdown)}, con una volatilidad anualizada de ${formatPercent(m.annualizedVolatility)} y un Sharpe Ratio de ${formatRatio(m.sharpeRatio)}.`,
+        faq2Q: `¿Cuál fue la mayor caída histórica (Max Drawdown) y comisión de ${meta.symbol}?`,
+        faq2A: `${meta.symbol} tiene un ratio de gastos (TER) de ${profile.expenseRatio} y registró un máximo drawdown mensual de ${formatPercent(m.maxDrawdown)}, con volatilidad anualizada de ${formatPercent(m.annualizedVolatility)} y Sharpe Ratio de ${formatRatio(m.sharpeRatio)}.`,
+        faq3Q: `¿Conviene invertir en ${meta.symbol} de golpe (Lump Sum) o en DCA?`,
+        faq3A: lumpSum12m
+          ? `Históricamente en ${meta.symbol}, Lump Sum venció a un DCA de 12 meses en el ${formatPercent(lumpSum12m.lumpSumWinRate)} de ${lumpSum12m.windowsEvaluated} meses de entrada. El DCA destacó cuando la entrada ocurrió justo antes de mercados bajistas.`
+          : `Puedes simular diferentes horizontes de entrada en nuestra herramienta interactiva Lump Sum vs. DCA.`,
       }
     : {
-        title: `${meta.symbol} (${meta.name}) Historical Returns, CAGR & Max Drawdown`,
-        desc: `Real dividend-adjusted historical analysis for ${meta.symbol} (${meta.name}) from ${startLabel} to ${endLabel}: ${formatPercent(m.cagr, true)} CAGR, ${formatPercent(m.maxDrawdown)} Max Drawdown, ${formatPercent(m.annualizedVolatility)} Volatility, and ${formatRatio(m.sharpeRatio)} Sharpe Ratio.`,
-        backToAll: '← All 24 ETFs',
+        title: `${meta.symbol} (${meta.name}) Historical Returns, CAGR, Drawdowns & Analysis`,
+        desc: `Dividend-adjusted historical performance for ${meta.symbol} (${meta.name}) from ${startLabel} to ${endLabel}: ${formatPercent(m.cagr, true)} CAGR, ${formatPercent(m.maxDrawdown)} Max Drawdown, ${profile.expenseRatio} expense ratio, ${formatRatio(m.sharpeRatio)} Sharpe Ratio & Lump Sum vs. DCA data.`,
+        backToAll: '← All 24 ETFs Explorer',
         ctaBacktest: `Backtest ${meta.symbol} Now`,
         ctaLsd: `Lump Sum vs. DCA on ${meta.symbol}`,
         ctaMc: `Monte Carlo on ${meta.symbol}`,
@@ -74,20 +100,43 @@ const copy =
         kpiGrowth: '$10,000 Growth',
         kpiDd: 'Max Drawdown',
         kpiSharpe: 'Sharpe Ratio',
+        profileTitle: `${meta.symbol} Investment Thesis & Fundamental Profile`,
+        issuerLabel: 'Issuer',
+        terLabel: 'Expense Ratio',
+        indexLabel: 'Index / Strategy',
+        freqLabel: 'Distributions',
+        roleLabel: 'Portfolio Role',
+        risksLabel: 'Key Risks & Trade-Offs',
+        quantSummaryTitle: `Quantitative Performance Summary (${yearsFloat} Years)`,
+        quantNarrative: bm
+          ? `From ${startLabel} through ${endLabel}, ${meta.symbol} delivered a dividend-adjusted CAGR of ${formatPercent(m.cagr, true)} compared to ${formatPercent(bm.cagr, true)} for SPY (${formatPercent(cagrDiffVsSpy ?? 0, true)} annualized spread), while experiencing a maximum monthly drawdown of ${formatPercent(m.maxDrawdown)} versus ${formatPercent(bm.maxDrawdown)} for the S&P 500 (${(ddDiffVsSpy ?? 0) >= 0 ? 'shallower downside' : 'deeper drawdown'}). ${meta.symbol} finished positive in ${formatPercent(m.positiveMonthsPct)} of all months with ${formatPercent(m.annualizedVolatility)} annualized volatility.`
+          : `From ${startLabel} through ${endLabel}, ${meta.symbol} delivered a dividend-adjusted total-return CAGR of ${formatPercent(m.cagr, true)}, growing $10,000 into ${formatCurrency(m.finalValue)}, with ${formatPercent(m.positiveMonthsPct)} positive months and a ${formatRatio(m.calmarRatio)} Calmar Ratio.`,
+        lsdTitle: `Historical Lump Sum vs. 12-Month DCA on ${meta.symbol}`,
+        lsdBody: lumpSum12m
+          ? `Across all ${lumpSum12m.windowsEvaluated} rolling monthly entry windows on ${meta.symbol} (crediting 4.0% APY T-Bill interest on idle DCA cash), investing a Lump Sum beat 12-month DCA ${formatPercent(lumpSum12m.lumpSumWinRate)} of the time with an average edge of ${lumpSum12m.avgOutperformanceUsd >= 0 ? '+' : ''}${formatCurrency(lumpSum12m.avgOutperformanceUsd)} per $100,000 invested.`
+          : '',
         curveTitle: `Growth of $10,000 in ${meta.symbol}${bm ? ' vs. SPY (S&P 500)' : ''}`,
         curveSub: `Split- and dividend-adjusted monthly closes (${startLabel} – ${endLabel} · ${yearsFloat} years).`,
         crisisTitle: `${meta.symbol} Performance During Historical Market Crises`,
         annualTitle: `${meta.symbol} Calendar-Year Returns`,
+        peersTitle: `How ${meta.symbol} Compares Against Close Peer ETFs`,
+        peersSub: 'Compare expense ratios, historical total-return CAGR, and peak-to-trough drawdowns.',
+        comparePairBtn: (p: string) => `Backtest ${meta.symbol} + ${p} →`,
         bestLabel: 'Best year',
         worstLabel: 'Worst year',
         posMonths: 'Positive months',
         volLabel: 'Annual volatility',
         sortinoLabel: 'Sortino Ratio',
-        updatedLabel: 'Data updated',
+        updatedLabel: 'Updated',
+        faqTitle: `Frequently Asked Questions About ${meta.symbol}`,
         faq1Q: `What is ${meta.symbol}'s historical compound annual return (CAGR)?`,
         faq1A: `From ${startLabel} through ${endLabel} (${yearsFloat} years), ${meta.symbol} (${meta.name}) delivered a dividend-adjusted CAGR of ${formatPercent(m.cagr, true)}, growing an initial $10,000 investment to ${formatCurrency(m.finalValue)}.`,
-        faq2Q: `What was ${meta.symbol}'s worst historical Max Drawdown and volatility?`,
-        faq2A: `${meta.symbol} experienced a maximum monthly peak-to-trough drawdown of ${formatPercent(m.maxDrawdown)}, with annualized volatility of ${formatPercent(m.annualizedVolatility)} and a Sharpe Ratio of ${formatRatio(m.sharpeRatio)}.`,
+        faq2Q: `What is ${meta.symbol}'s expense ratio and worst Max Drawdown?`,
+        faq2A: `${meta.symbol} carries a ${profile.expenseRatio} annual expense ratio and experienced a worst monthly drawdown of ${formatPercent(m.maxDrawdown)}, with ${formatPercent(m.annualizedVolatility)} annualized volatility and a ${formatRatio(m.sharpeRatio)} Sharpe Ratio.`,
+        faq3Q: `Should you Lump Sum or Dollar-Cost Average into ${meta.symbol}?`,
+        faq3A: lumpSum12m
+          ? `Across ${lumpSum12m.windowsEvaluated} historical entry months on ${meta.symbol}, Lump Sum beat 12-month DCA ${formatPercent(lumpSum12m.lumpSumWinRate)} of the time even when uninvested cash earned 4% APY. DCA outperformed primarily when starting right before major bear markets.`
+          : `Test custom deployment windows using our interactive Lump Sum vs. DCA tool.`,
       };
 
 const jsonLd = [
@@ -129,6 +178,11 @@ const jsonLd = [
         name: copy.faq2Q,
         acceptedAnswer: { '@type': 'Answer', text: copy.faq2A },
       },
+      {
+        '@type': 'Question',
+        name: copy.faq3Q,
+        acceptedAnswer: { '@type': 'Answer', text: copy.faq3A },
+      },
     ],
   },
 ];
@@ -151,6 +205,9 @@ const jsonLd = [
           </span>
           <span class="rounded-lg bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)]">
             {cat}
+          </span>
+          <span class="rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 font-mono-num text-xs text-[var(--text-secondary)]">
+            TER {profile.expenseRatio}
           </span>
           <span class="font-mono-num text-xs text-[var(--text-muted)]">
             {startLabel} – {endLabel}
@@ -238,6 +295,73 @@ const jsonLd = [
       </div>
     </div>
   </div>
+
+  <!-- Perfil Fundamental y Tesis Única del ETF -->
+  <section class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div class="finlab-panel lg:col-span-7 rounded-3xl p-6 space-y-4">
+      <h2 class="text-base font-bold text-[var(--text-primary)]">{copy.profileTitle}</h2>
+      <p class="text-sm leading-relaxed text-[var(--text-secondary)]">
+        {lang === 'es' ? profile.thesisEs : profile.thesisEn}
+      </p>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 pt-2">
+        <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/8 p-3.5 text-xs">
+          <div class="font-bold uppercase tracking-wider text-emerald-400 [.light_&]:text-emerald-700">
+            {copy.roleLabel}
+          </div>
+          <p class="mt-1 text-[var(--text-secondary)] leading-relaxed">
+            {lang === 'es' ? profile.roleEs : profile.roleEn}
+          </p>
+        </div>
+        <div class="rounded-2xl border border-amber-500/20 bg-amber-500/8 p-3.5 text-xs">
+          <div class="font-bold uppercase tracking-wider text-amber-300 [.light_&]:text-amber-800">
+            {copy.risksLabel}
+          </div>
+          <p class="mt-1 text-[var(--text-secondary)] leading-relaxed">
+            {lang === 'es' ? profile.risksEs : profile.risksEn}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="finlab-panel lg:col-span-5 rounded-3xl p-6 space-y-4">
+      <h2 class="text-base font-bold text-[var(--text-primary)]">{copy.quantSummaryTitle}</h2>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <div class="rounded-xl bg-[var(--bg-elevated)] p-3">
+          <span class="block text-[10px] uppercase text-[var(--text-muted)]">{copy.issuerLabel}</span>
+          <strong class="text-[var(--text-primary)]">{profile.issuer}</strong>
+        </div>
+        <div class="rounded-xl bg-[var(--bg-elevated)] p-3">
+          <span class="block text-[10px] uppercase text-[var(--text-muted)]">{copy.terLabel}</span>
+          <strong class="font-mono-num text-emerald-400 [.light_&]:text-emerald-700">
+            {profile.expenseRatio}
+          </strong>
+        </div>
+        <div class="rounded-xl bg-[var(--bg-elevated)] p-3">
+          <span class="block text-[10px] uppercase text-[var(--text-muted)]">{copy.indexLabel}</span>
+          <strong class="text-[var(--text-primary)]">{profile.indexTracked}</strong>
+        </div>
+        <div class="rounded-xl bg-[var(--bg-elevated)] p-3">
+          <span class="block text-[10px] uppercase text-[var(--text-muted)]">{copy.freqLabel}</span>
+          <strong class="text-[var(--text-primary)]">
+            {lang === 'es' ? profile.payoutFreqEs : profile.payoutFreqEn}
+          </strong>
+        </div>
+      </div>
+      <p class="text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+        {copy.quantNarrative}
+      </p>
+      {
+        lumpSum12m && (
+          <div class="rounded-2xl border border-teal-500/25 bg-teal-500/8 p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+            <strong class="block text-teal-300 [.light_&]:text-teal-800 mb-1">
+              {copy.lsdTitle}
+            </strong>
+            {copy.lsdBody}
+          </div>
+        )
+      }
+    </div>
+  </section>
 
   <!-- Curva histórica SVG real -->
   <section class="mt-6 finlab-panel rounded-3xl p-6">
@@ -370,16 +494,91 @@ const jsonLd = [
         ) : (
           <p class="text-xs text-[var(--text-muted)]">
             {lang === 'es'
-              ? 'Este ETF tiene historia reciente posterior a las principales crisis históricas.'
-              : 'This ETF launched after most legacy historical market crashes.'}
+              ? 'Este ETF fue lanzado después de las principales crisis históricas previas a 2020.'
+              : 'This ETF launched after most legacy historical market crashes prior to 2020.'}
           </p>
         )
       }
-
-      <div class="border-t border-[var(--border-subtle)] pt-4 space-y-2 text-xs text-[var(--text-secondary)]">
-        <p><strong class="text-[var(--text-primary)]">{copy.faq1Q}</strong> {copy.faq1A}</p>
-        <p><strong class="text-[var(--text-primary)]">{copy.faq2Q}</strong> {copy.faq2A}</p>
-      </div>
     </section>
   </div>
+
+  <!-- Comparativa con ETFs pares (enlazado interno profundo + valor único) -->
+  {
+    peers.length > 0 && (
+      <section class="mt-6 finlab-panel rounded-3xl p-6 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-[var(--text-primary)]">{copy.peersTitle}</h2>
+          <p class="text-xs text-[var(--text-muted)]">{copy.peersSub}</p>
+        </div>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {peers.map((peer) => (
+            <div class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between">
+                  <a
+                    href={localizePath(`/etf/${peer.symbol.toLowerCase()}/`, lang)}
+                    class="font-mono-num text-base font-bold text-emerald-400 [.light_&]:text-emerald-700 hover:underline"
+                  >
+                    {peer.symbol}
+                  </a>
+                  <span class="font-mono-num text-[11px] text-[var(--text-muted)]">
+                    TER {peer.expenseRatio} · {peer.startYear}+
+                  </span>
+                </div>
+                <p class="mt-0.5 text-xs text-[var(--text-secondary)] truncate">{peer.name}</p>
+                <div class="mt-3 grid grid-cols-3 gap-2 font-mono-num text-xs">
+                  <div>
+                    <span class="block text-[10px] text-[var(--text-muted)]">CAGR</span>
+                    <strong class="text-emerald-400 [.light_&]:text-emerald-700">
+                      {formatPercent(peer.cagr, true)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span class="block text-[10px] text-[var(--text-muted)]">Max DD</span>
+                    <strong class="text-rose-400 [.light_&]:text-rose-700">
+                      {formatPercent(peer.maxDrawdown)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span class="block text-[10px] text-[var(--text-muted)]">Sharpe</span>
+                    <strong class="text-[var(--text-primary)]">
+                      {formatRatio(peer.sharpeRatio)}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+              <a
+                href={`${localizePath('/tools/backtest/', lang)}?a=${meta.symbol}:50,${peer.symbol}:50&init=10000&dca=500&reb=12&bench=SPY`}
+                class="text-xs font-semibold text-indigo-300 [.light_&]:text-indigo-700 hover:underline"
+              >
+                {copy.comparePairBtn(peer.symbol)}
+              </a>
+            </div>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- FAQs específicas del ETF -->
+  <section class="mt-6 finlab-panel rounded-3xl p-6 space-y-3">
+    <h2 class="text-base font-bold text-[var(--text-primary)]">{copy.faqTitle}</h2>
+    <div class="divide-y divide-[var(--border-subtle)] text-xs sm:text-sm">
+      {
+        [
+          { q: copy.faq1Q, a: copy.faq1A },
+          { q: copy.faq2Q, a: copy.faq2A },
+          { q: copy.faq3Q, a: copy.faq3A },
+        ].map((item, idx) => (
+          <details open={idx === 0} class="group py-3 first:pt-1 last:pb-0">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-[var(--text-primary)] hover:text-emerald-400 transition">
+              <span>{item.q}</span>
+              <span class="font-mono-num text-xs text-[var(--text-muted)]">+</span>
+            </summary>
+            <p class="mt-2 leading-relaxed text-[var(--text-secondary)]">{item.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
 </BaseLayout>

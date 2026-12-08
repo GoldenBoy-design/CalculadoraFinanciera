@@ -105,9 +105,9 @@ describe('Fee Drag, Coast FIRE, Monte Carlo & URL state', () => {
     expect(getLocaleFromPath('/es/tools/backtest')).toBe('es');
 
     expect(localizePath('/', 'en')).toBe('/');
-    expect(localizePath('/', 'es')).toBe('/es');
-    expect(localizePath('/tools/backtest', 'es')).toBe('/es/tools/backtest');
-    expect(localizePath('/es/tools/backtest', 'en')).toBe('/tools/backtest');
+    expect(localizePath('/', 'es')).toBe('/es/');
+    expect(localizePath('/tools/backtest', 'es')).toBe('/es/tools/backtest/');
+    expect(localizePath('/es/tools/backtest', 'en')).toBe('/tools/backtest/');
 
     expect(formatYearMonth('2026-01', 'en')).toBe('Jan 2026');
     expect(formatYearMonth('2026-01', 'es')).toBe('Ene 2026');

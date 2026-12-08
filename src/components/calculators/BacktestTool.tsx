@@ -57,6 +57,9 @@ import { SegmentedControl } from '../ui/SegmentedControl';
 
 export interface BacktestToolProps {
   lang?: Locale;
+  initialCatalog?: TickerCatalogItem[];
+  initialUpdatedAt?: string;
+  initialTickerMap?: Record<string, TickerSeries>;
 }
 
 interface BacktestPreset {
@@ -348,12 +351,17 @@ function parseRebalance(val: number): RebalanceFrequency {
   return 12;
 }
 
-export function BacktestTool({ lang = 'en' }: BacktestToolProps) {
+export function BacktestTool({
+  lang = 'en',
+  initialCatalog = [],
+  initialUpdatedAt = '',
+  initialTickerMap = {},
+}: BacktestToolProps) {
   const t = COPY[lang];
-  const [catalog, setCatalog] = useState<TickerCatalogItem[]>([]);
-  const [catalogUpdatedAt, setCatalogUpdatedAt] = useState<string>('');
-  const [tickerMap, setTickerMap] = useState<Record<string, TickerSeries>>({});
-  const [loadingIndex, setLoadingIndex] = useState(true);
+  const [catalog, setCatalog] = useState<TickerCatalogItem[]>(initialCatalog);
+  const [catalogUpdatedAt, setCatalogUpdatedAt] = useState<string>(initialUpdatedAt);
+  const [tickerMap, setTickerMap] = useState<Record<string, TickerSeries>>(initialTickerMap);
+  const [loadingIndex, setLoadingIndex] = useState(initialCatalog.length === 0);
   const [loadingTickers, setLoadingTickers] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -443,13 +451,14 @@ export function BacktestTool({ lang = 'en' }: BacktestToolProps) {
   const symbolsKey = requiredSymbols.join(',');
 
   useEffect(() => {
-    if (requiredSymbols.length === 0) return;
+    const missing = requiredSymbols.filter((sym) => !tickerMap[sym]);
+    if (missing.length === 0) return;
 
     let cancelled = false;
     setLoadingTickers(true);
     setErrorMsg(null);
 
-    fetchManyTickers(requiredSymbols)
+    fetchManyTickers(missing)
       .then((fetched) => {
         if (!cancelled) {
           setTickerMap((prev) => ({ ...prev, ...fetched }));

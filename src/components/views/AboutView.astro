@@ -1,0 +1,129 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { localizePath, type Locale } from '../../lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const siteOrigin = (Astro.site?.toString() || 'https://finlab-tools.pages.dev').replace(/\/$/, '');
+
+const copy =
+  lang === 'es'
+    ? {
+        title: 'Metodología Cuantitativa y Acerca de FinLab',
+        desc: 'Cómo calcula FinLab el retorno ponderado por tiempo (TWR), CAGR, Max Drawdown, Sharpe, DRIP por participaciones, Coast FIRE y simulaciones Monte Carlo.',
+        badge: 'Transparencia & Metodología',
+        heading: 'Cómo calcula FinLab cada métrica financiera',
+        intro:
+          'FinLab es un observatorio cuantitativo estático diseñado para ofrecer transparencia matemática total. El 100 % de las fórmulas corren directamente en tu navegador sin enviar tus datos financieros a ningún servidor.',
+        sections: [
+          {
+            title: '1. Datos Históricos de Retorno Total (adjClose)',
+            body: 'Todas las series mensuales de los 24 ETFs almacenadas en public/data/tickers/ utilizan cierres ajustados por splits y dividendos (adjClose). Un workflow automatizado de GitHub Actions actualiza y valida semanalmente cada JSON columnar para verificar que no existan valores null, precios negativos ni meses faltantes.',
+          },
+          {
+            title: '2. Backtesting con Time-Weighted Return (TWR)',
+            body: 'Al simular aportes mensuales (DCA), medir retornos sobre el saldo total en dólares distorsionaría el rendimiento y ocultaría caídas de mercado. Por eso FinLab calcula el retorno mensual justo antes de añadir el aporte (twrStep = valorAntesDCA / valorPrevio − 1), obteniendo CAGR, Max Drawdown, Volatilidad anualizada (desviación muestral × √12), Sharpe, Sortino y Calmar fieles al estándar institucional.',
+          },
+          {
+            title: '3. Calculadora DRIP por Participaciones y Erosión de NAV',
+            body: 'En lugar de sumar yield y crecimiento como una sola tasa aproximada, el motor normaliza el precio inicial a $100 y rastrea el conteo exacto de participaciones mes a mes con crecimiento geométrico (1 + g)^(1/12). Esto permite aislar impuestos, frecuencias de pago (1, 4 o 12 veces/año) y erosión de NAV cuando el crecimiento del precio es negativo.',
+          },
+          {
+            title: '4. Simulador Monte Carlo en Web Worker (GBM)',
+            body: 'Las simulaciones estocásticas emplean Movimiento Browniano Geométrico mensual exp((μ − 0.5σ²)dt + σ√dt·Z) con generador determinista Mulberry32 y muestreo normal Box-Muller ejecutado en un Web Worker dedicado con TypedArrays para mantener 60 FPS en cualquier dispositivo.',
+          },
+          {
+            title: '5. Coast FIRE (Ecuación de Fisher) y Lump Sum vs. DCA',
+            body: 'Coast FIRE utiliza la rentabilidad real exacta de Fisher (1 + nominal)/(1 + inflación) − 1. Por su parte, Lump Sum vs. DCA evalúa todas las ventanas móviles históricas reales de cada ETF acreditando intereses realistas de Letras del Tesoro (T-Bills) al efectivo en espera.',
+          },
+        ],
+        ctaBacktest: 'Ir al Backtester →',
+        ctaEtfs: 'Explorar los 24 ETFs',
+      }
+    : {
+        title: 'Quantitative Methodology & About FinLab',
+        desc: 'How FinLab computes Time-Weighted Return (TWR), CAGR, Max Drawdown, Sharpe Ratio, share-based DRIP, Fisher Coast FIRE, and Web Worker Monte Carlo simulations.',
+        badge: 'Transparency & Quantitative Methodology',
+        heading: 'How FinLab Computes Every Financial Metric',
+        intro:
+          'FinLab is a zero-backend quantitative observatory built for mathematical transparency, speed, and privacy. 100% of calculations execute locally in your browser with unit-tested TypeScript math engines and zero tracking of your personal portfolio amounts.',
+        sections: [
+          {
+            title: '1. Total-Return Adjusted Historical Data (adjClose)',
+            body: 'Every monthly ETF dataset in public/data/tickers/ stores split- and dividend-adjusted closes (adjClose), capturing full reinvested dividend performance across up to 34 years of market history. An automated weekly GitHub Actions pipeline refreshes and validates all 24 columnar JSON series against nulls, invalid prices, and missing months.',
+          },
+          {
+            title: '2. Institutional Time-Weighted Return (TWR) Backtesting',
+            body: 'When investors make monthly Dollar-Cost Averaging (DCA) contributions, raw dollar balances can increase even during market crashes. FinLab isolates true portfolio performance by computing monthly TWR before each cash deposit (twrStep = valueBeforeDCA / prevValue − 1), producing accurate CAGR, Max Drawdown, Annualized Volatility (sample std dev × √12), Sharpe, Sortino, and Calmar ratios.',
+          },
+          {
+            title: '3. Share-Count DRIP & NAV Erosion Modeling',
+            body: 'Rather than blending price growth and dividend yield into a single flat percentage, our DRIP engine normalizes initial share price to $100 and tracks exact share accumulation with monthly geometric compounding (1 + g)^(1/12). Negative price growth accurately models covered-call or high-yield NAV erosion.',
+          },
+          {
+            title: '4. Off-Main-Thread Monte Carlo Engine (GBM)',
+            body: 'Stochastic simulations run 2,000 to 10,000 monthly Geometric Brownian Motion paths using Ito drift exp((μ − 0.5σ²)dt + σ√dt·Z), Mulberry32 seeded PRNG, and Box-Muller normal transforms inside a dedicated Web Worker using Float64Array buffers.',
+          },
+          {
+            title: '5. Fisher Real-Return Coast FIRE & Rolling Lump Sum vs. DCA',
+            body: 'Coast FIRE uses the exact Fisher equation (1 + nominal)/(1 + inflation) − 1 rather than rough subtraction. Lump Sum vs. DCA tests every rolling historical entry month on real ETF data while crediting uninvested DCA cash with realistic T-Bill / HYSA yields.',
+          },
+        ],
+        ctaBacktest: 'Open Backtester →',
+        ctaEtfs: 'Browse All 24 ETFs',
+      };
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: copy.title,
+  description: copy.desc,
+  url: `${siteOrigin}${localizePath('/about/', lang)}`,
+  inLanguage: lang,
+};
+---
+
+<BaseLayout title={copy.title} description={copy.desc} lang={lang} jsonLd={jsonLd}>
+  <article class="mx-auto max-w-4xl space-y-8">
+    <header class="space-y-3">
+      <span class="inline-flex items-center rounded-lg bg-emerald-500/15 px-2.5 py-1 font-mono-num text-[11px] font-semibold text-emerald-400 [.light_&]:text-emerald-700">
+        {copy.badge}
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)]">
+        {copy.heading}
+      </h1>
+      <p class="text-sm sm:text-base leading-relaxed text-[var(--text-secondary)]">
+        {copy.intro}
+      </p>
+    </header>
+
+    <div class="space-y-4">
+      {
+        copy.sections.map((sec) => (
+          <section class="finlab-panel rounded-3xl p-6 space-y-2">
+            <h2 class="text-lg font-bold text-[var(--text-primary)]">{sec.title}</h2>
+            <p class="text-sm leading-relaxed text-[var(--text-secondary)]">{sec.body}</p>
+          </section>
+        ))
+      }
+    </div>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a
+        href={localizePath('/tools/backtest/', lang)}
+        class="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:brightness-110 transition"
+      >
+        {copy.ctaBacktest}
+      </a>
+      <a
+        href={localizePath('/etf/', lang)}
+        class="rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-emerald-500/50 transition"
+      >
+        {copy.ctaEtfs}
+      </a>
+    </div>
+  </article>
+</BaseLayout>

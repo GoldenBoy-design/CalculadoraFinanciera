@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { localizePath, type Locale } from '../../lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+
+const copy =
+  lang === 'es'
+    ? {
+        title: 'Política de Privacidad y Aviso Financiero',
+        desc: 'Política de privacidad sin rastreo y aviso legal educativo de FinLab.',
+        heading: 'Privacidad y Aviso Legal',
+        blocks: [
+          {
+            h: 'Privacidad 100 % en tu navegador',
+            p: 'FinLab funciona completamente como sitio estático. Todos los cálculos de portafolio, montos invertidos, edades de retiro y simulaciones Monte Carlo se ejecutan localmente en tu navegador y nunca se envían ni guardan en ninguna base de datos. Solo almacenamos localmente en tu dispositivo (localStorage) tu preferencia visual de tema oscuro o claro.',
+          },
+          {
+            h: 'Parámetros compartidos en la URL',
+            p: 'Cuando pulsas "Compartir URL", los parámetros numéricos actuales (pesos de ETFs, aportes o tasas) se codifican en la dirección web para que puedas copiar y reabrir el mismo escenario. Comparte esos enlaces únicamente con personas de confianza.',
+          },
+          {
+            h: 'Aviso Financiero (No es asesoría de inversión)',
+            p: 'Toda la información, cálculos, backtests históricos y simulaciones presentadas en FinLab tienen fines estrictamente educativos, estadísticos e informativos. No constituyen asesoría financiera, fiscal ni recomendación de compra o venta de valores. Los rendimientos históricos no garantizan resultados futuros y toda inversión conlleva riesgo de pérdida de capital.',
+          },
+        ],
+      }
+    : {
+        title: 'Privacy Policy & Financial Disclaimer',
+        desc: 'Zero-tracking client-side privacy policy and educational financial disclaimer for FinLab.',
+        heading: 'Privacy Policy & Financial Disclaimer',
+        blocks: [
+          {
+            h: '100% Client-Side Privacy',
+            p: 'FinLab operates as a pure static web application. Every portfolio allocation, contribution figure, retirement age, and Monte Carlo simulation runs locally inside your browser—nothing you type is ever transmitted to or stored on a backend server. The only local preference saved in your browser (localStorage) is your chosen dark/light display theme.',
+          },
+          {
+            h: 'Shareable URL Parameters',
+            p: 'For convenience, calculators encode non-identifying simulation inputs (such as ticker weights or return assumptions) in the URL query string so you can bookmark or share scenarios directly.',
+          },
+          {
+            h: 'Financial & Educational Disclaimer',
+            p: 'All tools, historical backtests, ETF metrics, and stochastic projections provided by FinLab are strictly for educational, informational, and quantitative research purposes. Nothing on this site constitutes personalized investment, tax, or legal advice, nor a recommendation to buy or sell any security. Historical performance does not guarantee future results, and investing involves risk of loss.',
+          },
+        ],
+      };
+---
+
+<BaseLayout title={copy.title} description={copy.desc} lang={lang}>
+  <article class="mx-auto max-w-3xl space-y-6">
+    <h1 class="text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+      {copy.heading}
+    </h1>
+    {
+      copy.blocks.map((b) => (
+        <section class="finlab-panel rounded-3xl p-6 space-y-2">
+          <h2 class="text-lg font-bold text-[var(--text-primary)]">{b.h}</h2>
+          <p class="text-sm leading-relaxed text-[var(--text-secondary)]">{b.p}</p>
+        </section>
+      ))
+    }
+    <a
+      href={localizePath('/', lang)}
+      class="inline-flex text-sm font-semibold text-emerald-400 [.light_&]:text-emerald-700 hover:underline"
+    >
+      ← {lang === 'es' ? 'Volver al inicio' : 'Back to Home'}
+    </a>
+  </article>
+</BaseLayout>

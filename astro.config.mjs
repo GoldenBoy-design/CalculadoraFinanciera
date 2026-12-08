@@ -8,6 +8,7 @@ const siteUrl = process.env.SITE_URL || 'https://finlab-tools.pages.dev';
 // https://astro.build/config
 export default defineConfig({
   site: siteUrl,
+  trailingSlash: 'always',
   integrations: [react()],
   i18n: {
     defaultLocale: 'en',

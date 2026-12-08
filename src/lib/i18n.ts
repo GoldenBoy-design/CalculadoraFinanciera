@@ -5,23 +5,24 @@ export function getLocaleFromPath(pathname: string): Locale {
 }
 
 /**
- * Strips any /es prefix and returns a clean canonical base route starting with '/'.
+ * Strips any /es prefix and returns a clean canonical base route starting and ending with '/'.
  */
 export function stripLocalePrefix(pathname: string): string {
-  if (pathname === '/es' || pathname === '/es/') return '/';
-  if (pathname.startsWith('/es/')) {
-    return pathname.slice(3) || '/';
-  }
-  return pathname || '/';
+  const normalized = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  if (normalized === '/es' || normalized === '/es/') return '/';
+  const raw = normalized.startsWith('/es/') ? normalized.slice(3) : normalized;
+  if (!raw || raw === '/') return '/';
+  return raw.endsWith('/') ? raw : `${raw}/`;
 }
 
 /**
- * Builds a localized path: English at root ('/...'), Spanish under '/es/...'.
+ * Builds a canonical localized path matching Cloudflare Pages directory routing (always trailing slash):
+ * English at root ('/tools/backtest/'), Spanish under '/es/' ('/es/tools/backtest/').
  */
 export function localizePath(path: string, locale: Locale): string {
   const clean = stripLocalePrefix(path);
   if (locale === 'en') return clean;
-  return clean === '/' ? '/es' : `/es${clean}`;
+  return clean === '/' ? '/es/' : `/es${clean}`;
 }
 
 const CATEGORY_ES_MAP: Record<string, string> = {
